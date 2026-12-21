@@ -6,882 +6,684 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrçaMarcenaria</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-* { box-sizing: border-box; }
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #111;
-    color: #eee;
-}
-
-header {
-    background: #080808;
-    border-bottom: 2px solid #c5a253;
-    padding: 20px;
-    text-align: center;
-}
-
-header h1 { color: #d6b45e; margin: 0; }
-header p { color: #aaa; margin-bottom: 0; }
-
-.container {
-    width: 94%;
-    max-width: 1000px;
-    margin: 30px auto;
-}
-
-.panel {
-    background: #1d1d1d;
-    padding: 22px;
-    border: 1px solid #393939;
-    border-radius: 10px;
-    margin-bottom: 20px;
-}
-
-h2, h3 { color: #d6b45e; }
-
-input, textarea {
-    display: block;
-    width: 100%;
-    padding: 12px;
-    margin: 10px 0;
-    background: #292929;
-    color: white;
-    border: 1px solid #555;
-    border-radius: 5px;
-    font-size: 15px;
-}
-
-textarea { min-height: 80px; resize: vertical; }
-
-button {
-    padding: 12px 16px;
-    margin: 5px 3px 5px 0;
-    background: #c5a253;
-    color: #111;
-    border: none;
-    border-radius: 5px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:hover { background: #e0c477; }
-button:disabled { opacity: .5; cursor: wait; }
-
-.secundario {
-    background: #333;
-    color: #eee;
-    border: 1px solid #777;
-}
-
-.perigo {
-    background: #8e3030;
-    color: white;
-}
-
-.link {
-    display: block;
-    color: #d6b45e;
-    text-align: center;
-    margin-top: 16px;
-    cursor: pointer;
-    text-decoration: underline;
-}
-
-.hidden { display: none !important; }
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 15px;
-}
-
-.menu-card {
-    background: #292929;
-    border: 1px solid #8e743c;
-    border-radius: 8px;
-    padding: 20px;
-    text-align: center;
-}
-
-.menu-card h3 { margin-top: 0; }
-.menu-card button { width: 100%; }
-
-.form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 8px 15px;
-}
-
-.campo label {
-    display: block;
-    color: #ccc;
-    font-size: 13px;
-    margin-top: 8px;
-}
-
-.cliente {
-    background: #292929;
-    border: 1px solid #555;
-    border-radius: 7px;
-    padding: 15px;
-    margin: 12px 0;
-    overflow-wrap: anywhere;
-}
-
-.cliente strong { color: #d6b45e; }
-.acoes { margin-top: 10px; }
-
-#mensagem {
-    margin: 15px 0;
-    text-align: center;
-    color: #d6b45e;
-    line-height: 1.5;
-}
-
-footer {
-    text-align: center;
-    color: #777;
-    padding: 25px;
-    font-size: 12px;
-}
+:root{--gold:#d4af37;--bg:#111;--panel:#1c1c1c;--line:#333;--muted:#aaa;--white:#f5f5f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
+header{background:#090909;border-bottom:1px solid var(--gold);padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:23px;font-weight:bold;color:var(--gold)}
+.container{max-width:1100px;margin:28px auto;padding:0 16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+h1,h2,h3{margin-top:0}
+h2{color:var(--gold)}
+p{color:#ccc;line-height:1.5}
+button,.btn{background:var(--gold);color:#111;border:0;border-radius:6px;padding:11px 16px;font-weight:bold;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.08)}
+button.secondary{background:#444;color:#fff}
+button.danger{background:#9d3030;color:white}
+button.small{padding:7px 10px;font-size:12px;margin:2px}
+input,select,textarea{width:100%;padding:12px;background:#101010;color:white;border:1px solid #444;border-radius:6px;margin-top:6px;margin-bottom:14px}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+label{font-size:14px;color:#ddd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.module{background:#202020;border:1px solid #444;border-radius:9px;padding:22px;cursor:pointer;transition:.2s}
+.module:hover{border-color:var(--gold);transform:translateY(-2px)}
+.module h3{color:var(--gold);margin-bottom:8px}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:13px}
+.message{padding:12px;border-radius:6px;margin:12px 0;background:#292929;color:#eee;white-space:pre-wrap}
+.message.error{border:1px solid #b94a48;color:#ffaaaa}
+.message.success{border:1px solid #448855;color:#a8e6b5}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:11px;text-align:left;border-bottom:1px solid #393939;font-size:14px}
+th{color:var(--gold);background:#151515}
+td{color:#eee}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.auth-card{max-width:430px;margin:55px auto}
+a{color:var(--gold)}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+@media(max-width:600px){header{padding:14px}.container{margin:18px auto}.card,.panel{padding:15px}.logo{font-size:20px}}
 </style>
 </head>
-
 <body>
 
 <header>
-    <h1>OrçaMarcenaria</h1>
-    <p>Gestão inteligente para sua marcenaria</p>
+  <div class="logo">✦ OrçaMarcenaria</div>
+  <div id="headerActions" class="top-actions hidden">
+    <span id="userLabel" class="muted"></span>
+    <button class="secondary" onclick="sair()">Sair</button>
+  </div>
 </header>
 
 <div class="container">
 
-    <section id="telaLogin" class="panel">
-        <h2>Acessar minha conta</h2>
-        <input type="email" id="emailLogin" placeholder="Seu e-mail">
-        <input type="password" id="senhaLogin" placeholder="Sua senha">
-        <button id="btnEntrar">Entrar</button>
-        <span class="link" id="abrirCadastro">Criar minha conta</span>
-        <span class="link" id="abrirRecuperacao">Esqueci minha senha</span>
-    </section>
+  <!-- AUTENTICAÇÃO -->
+  <section id="authSection">
+    <div class="card auth-card">
+      <h2 id="authTitle">Entrar no OrçaMarcenaria</h2>
+      <div id="authMessage" class="message hidden"></div>
 
-    <section id="telaCadastro" class="panel hidden">
-        <h2>Criar minha conta</h2>
-        <input type="text" id="nomeCadastro" placeholder="Nome completo">
-        <input type="email" id="emailCadastro" placeholder="Seu e-mail">
-        <input type="password" id="senhaCadastro" placeholder="Crie uma senha">
-        <input type="password" id="confirmarSenha" placeholder="Confirme sua senha">
-        <button id="btnCadastrar">Criar conta</button>
-        <span class="link" id="voltarLogin1">Voltar ao login</span>
-    </section>
+      <div id="loginForm">
+        <label>E-mail</label>
+        <input id="loginEmail" type="email" placeholder="Seu e-mail" autocomplete="email">
+        <label>Senha</label>
+        <input id="loginPassword" type="password" placeholder="Sua senha" autocomplete="current-password">
+        <button style="width:100%" onclick="entrar()">Entrar</button>
+        <p><a href="#" onclick="mostrarCadastro();return false">Criar uma conta</a></p>
+        <p><a href="#" onclick="mostrarRecuperacao();return false">Esqueci minha senha</a></p>
+      </div>
 
-    <section id="telaRecuperacao" class="panel hidden">
-        <h2>Recuperar senha</h2>
-        <p>Informe seu e-mail para receber as instruções.</p>
-        <input type="email" id="emailRecuperacao" placeholder="Seu e-mail">
-        <button id="btnRecuperar">Enviar recuperação</button>
-        <span class="link" id="voltarLogin2">Voltar ao login</span>
-    </section>
+      <div id="signupForm" class="hidden">
+        <label>Nome</label>
+        <input id="signupName" type="text" placeholder="Seu nome">
+        <label>E-mail</label>
+        <input id="signupEmail" type="email" placeholder="Seu e-mail">
+        <label>Senha</label>
+        <input id="signupPassword" type="password" placeholder="Mínimo de 6 caracteres">
+        <label>Confirmar senha</label>
+        <input id="signupConfirm" type="password" placeholder="Repita a senha">
+        <button style="width:100%" onclick="cadastrar()">Criar conta</button>
+        <p><a href="#" onclick="mostrarLogin();return false">Voltar para entrar</a></p>
+      </div>
 
-    <section id="telaNovaSenha" class="panel hidden">
-        <h2>Criar nova senha</h2>
-        <input type="password" id="novaSenha" placeholder="Nova senha">
-        <input type="password" id="confirmarNovaSenha" placeholder="Confirme a nova senha">
-        <button id="btnSalvarSenha">Salvar nova senha</button>
-    </section>
+      <div id="recoveryForm" class="hidden">
+        <p>Informe seu e-mail para receber o link de recuperação.</p>
+        <label>E-mail</label>
+        <input id="recoveryEmail" type="email" placeholder="Seu e-mail">
+        <button style="width:100%" onclick="recuperarSenha()">Enviar link</button>
+        <p><a href="#" onclick="mostrarLogin();return false">Voltar para entrar</a></p>
+      </div>
 
-    <section id="telaPrincipal" class="hidden">
-        <div class="panel">
-            <h2>Bem-vindo ao OrçaMarcenaria!</h2>
-            <p id="nomeUsuario"></p>
-            <button id="btnSair" class="secundario">Sair da conta</button>
-        </div>
+      <div id="newPasswordForm" class="hidden">
+        <p>Digite sua nova senha.</p>
+        <label>Nova senha</label>
+        <input id="newPassword" type="password" placeholder="Mínimo de 6 caracteres">
+        <label>Confirmar nova senha</label>
+        <input id="newPasswordConfirm" type="password" placeholder="Repita a nova senha">
+        <button style="width:100%" onclick="atualizarSenha()">Salvar nova senha</button>
+      </div>
+    </div>
+  </section>
 
+  <!-- PAINEL PRINCIPAL -->
+  <section id="mainSection" class="hidden">
+    <div class="card">
+      <h2>Bem-vindo ao OrçaMarcenaria!</h2>
+      <p>Olá, <strong id="welcomeName"></strong>.</p>
+      <p>Seu ambiente de gestão está pronto para começar.</p>
+    </div>
+
+    <div id="dashboard" class="grid">
+      <div class="module" onclick="abrirModulo('clientes')">
+        <h3>👥 Clientes</h3>
+        <p>Cadastre e gerencie seus clientes.</p>
+      </div>
+      <div class="module" onclick="abrirModulo('materiais')">
+        <h3>🪵 Materiais</h3>
+        <p>Cadastre materiais, fornecedores e preços.</p>
+      </div>
+      <div class="module" onclick="moduloFuturo('Orçamentos')">
+        <h3>📋 Orçamentos</h3>
+        <p>Crie e gerencie seus orçamentos.</p>
+      </div>
+      <div class="module" onclick="moduloFuturo('Projetos')">
+        <h3>📐 Projetos</h3>
+        <p>Organize seus projetos de marcenaria.</p>
+      </div>
+      <div class="module" onclick="moduloFuturo('Recibos')">
+        <h3>🧾 Recibos</h3>
+        <p>Gere recibos de pagamento.</p>
+      </div>
+      <div class="module" onclick="moduloFuturo('Contratos')">
+        <h3>📄 Contratos</h3>
+        <p>Prepare contratos de prestação de serviços.</p>
+      </div>
+      <div class="module" onclick="moduloFuturo('Minha marcenaria')">
+        <h3>🏭 Minha marcenaria</h3>
+        <p>Configure os dados da sua empresa.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="clientesSection" class="hidden">
+    <div class="top-actions" style="margin-bottom:16px">
+      <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
+    </div>
+    <div class="card">
+      <h2>Cadastro de Clientes</h2>
+      <div id="clientesMessage" class="message hidden"></div>
+      <form id="clienteForm">
+        <input type="hidden" id="clienteId">
         <div class="grid">
-            <div class="menu-card">
-                <h3>Clientes</h3>
-                <p>Cadastro e gerenciamento de clientes.</p>
-                <button id="abrirClientes">Acessar clientes</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Materiais</h3>
-                <p>Cadastro de materiais e categorias.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Orçamentos</h3>
-                <p>Criação e controle de orçamentos.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Projetos</h3>
-                <p>Organização dos projetos.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Recibos</h3>
-                <p>Emissão de recibos.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Contratos</h3>
-                <p>Contratos de prestação de serviços.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
-
-            <div class="menu-card">
-                <h3>Minha marcenaria</h3>
-                <p>Dados e informações da empresa.</p>
-                <button disabled>Em desenvolvimento</button>
-            </div>
+          <div><label>Nome completo *</label><input id="clienteNome" required></div>
+          <div><label>CPF/CNPJ</label><input id="clienteDocumento"></div>
+          <div><label>Telefone / WhatsApp</label><input id="clienteTelefone"></div>
+          <div><label>E-mail</label><input id="clienteEmail" type="email"></div>
+          <div><label>CEP</label><input id="clienteCep"></div>
+          <div><label>Logradouro</label><input id="clienteLogradouro"></div>
+          <div><label>Número</label><input id="clienteNumero"></div>
+          <div><label>Complemento</label><input id="clienteComplemento"></div>
+          <div><label>Bairro</label><input id="clienteBairro"></div>
+          <div><label>Cidade</label><input id="clienteCidade"></div>
+          <div><label>Estado</label><input id="clienteEstado" maxlength="2"></div>
         </div>
-    </section>
-
-    <section id="telaClientes" class="hidden">
-
-        <div class="panel">
-            <h2>Cadastro de clientes</h2>
-            <p>Cadastre e gerencie os clientes da sua marcenaria.</p>
-
-            <form id="formCliente">
-                <div class="form-grid">
-
-                    <div class="campo">
-                        <label for="clienteNome">Nome completo *</label>
-                        <input id="clienteNome" required maxlength="150">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteDocumento">CPF ou CNPJ</label>
-                        <input id="clienteDocumento" maxlength="30">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteTelefone">Telefone / WhatsApp</label>
-                        <input id="clienteTelefone" maxlength="30">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteEmail">E-mail</label>
-                        <input id="clienteEmail" type="email" maxlength="150">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteCep">CEP</label>
-                        <input id="clienteCep" maxlength="15">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteLogradouro">Rua / Avenida</label>
-                        <input id="clienteLogradouro" maxlength="180">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteNumero">Número</label>
-                        <input id="clienteNumero" maxlength="30">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteComplemento">Complemento</label>
-                        <input id="clienteComplemento" maxlength="100">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteBairro">Bairro</label>
-                        <input id="clienteBairro" maxlength="100">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteCidade">Cidade</label>
-                        <input id="clienteCidade" maxlength="100">
-                    </div>
-
-                    <div class="campo">
-                        <label for="clienteEstado">Estado (UF)</label>
-                        <input id="clienteEstado" maxlength="2">
-                    </div>
-
-                </div>
-
-                <label for="clienteObservacoes">Observações</label>
-                <textarea id="clienteObservacoes" maxlength="2000"></textarea>
-
-                <button type="submit" id="btnSalvarCliente">Salvar cliente</button>
-                <button type="button" id="btnCancelarEdicao" class="secundario hidden">
-                    Cancelar edição
-                </button>
-            </form>
+        <label>Observações</label>
+        <textarea id="clienteObservacoes" rows="3"></textarea>
+        <div class="form-actions">
+          <button type="submit" id="clienteSaveButton">Salvar cliente</button>
+          <button type="button" class="secondary" onclick="limparCliente()">Limpar</button>
         </div>
+      </form>
+    </div>
 
-        <div class="panel">
-            <h2>Meus clientes</h2>
-            <input type="search" id="pesquisaClientes"
-            placeholder="Pesquisar por nome, documento ou telefone...">
+    <div class="card">
+      <h2>Clientes cadastrados</h2>
+      <input id="clienteBusca" placeholder="Pesquisar por nome, documento ou telefone..." oninput="filtrarClientes()">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>Documento</th><th>Ações</th></tr></thead>
+          <tbody id="clientesLista"><tr><td colspan="4">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-            <div id="listaClientes">
-                <p>Carregando clientes...</p>
-            </div>
+  <!-- MATERIAIS -->
+  <section id="materiaisSection" class="hidden">
+    <div class="top-actions" style="margin-bottom:16px">
+      <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
+    </div>
+    <div class="card">
+      <h2>Cadastro de Materiais</h2>
+      <p>Cadastre os materiais utilizados na fabricação dos seus móveis planejados.</p>
+      <div id="materiaisMessage" class="message hidden"></div>
+      <form id="materialForm">
+        <input type="hidden" id="materialId">
+        <div class="grid">
+          <div>
+            <label>Nome do material *</label>
+            <input id="materialNome" placeholder="Ex.: MDF Branco 15 mm" required>
+          </div>
+          <div>
+            <label>Categoria</label>
+            <input id="materialCategoria" placeholder="Ex.: MDF, ferragens, acessórios">
+          </div>
+          <div>
+            <label>Marca ou fornecedor</label>
+            <input id="materialFornecedor" placeholder="Ex.: Guararapes">
+          </div>
+          <div>
+            <label>Unidade de medida *</label>
+            <select id="materialUnidade" required>
+              <option value="">Selecione</option>
+              <option value="chapa">Chapa</option>
+              <option value="metro">Metro</option>
+              <option value="m²">m²</option>
+              <option value="unidade">Unidade</option>
+              <option value="par">Par</option>
+              <option value="jogo">Jogo</option>
+              <option value="pacote">Pacote</option>
+              <option value="rolo">Rolo</option>
+              <option value="litro">Litro</option>
+              <option value="kg">Kg</option>
+              <option value="barra">Barra</option>
+              <option value="caixa">Caixa</option>
+            </select>
+          </div>
+          <div>
+            <label>Preço de compra (R$) *</label>
+            <input id="materialPreco" type="number" min="0" step="0.01" placeholder="0,00" required>
+          </div>
+          <div>
+            <label>Data da atualização do preço</label>
+            <input id="materialData" type="date">
+          </div>
         </div>
+        <label>Observações</label>
+        <textarea id="materialObservacoes" rows="3" placeholder="Informações adicionais sobre o material"></textarea>
+        <div class="form-actions">
+          <button type="submit" id="materialSaveButton">Salvar material</button>
+          <button type="button" class="secondary" onclick="limparMaterial()">Limpar</button>
+        </div>
+      </form>
+    </div>
 
-        <button id="voltarPainel" class="secundario">Voltar ao painel principal</button>
+    <div class="card">
+      <h2>Materiais cadastrados</h2>
+      <input id="materialBusca" placeholder="Pesquisar por nome, categoria ou fornecedor..." oninput="filtrarMateriais()">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Material</th><th>Categoria</th><th>Unidade</th><th>Preço</th><th>Atualização</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="materiaisLista"><tr><td colspan="6">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    </section>
-
-    <div id="mensagem" role="status" aria-live="polite"></div>
+  <section id="futureSection" class="hidden">
+    <div class="card">
+      <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
+      <h2 id="futureTitle" style="margin-top:20px"></h2>
+      <p>Este módulo será desenvolvido nas próximas etapas do OrçaMarcenaria.</p>
+    </div>
+  </section>
 
 </div>
 
-<footer>
-    OrçaMarcenaria — Gestão para profissionais da marcenaria
-</footer>
+<footer>OrçaMarcenaria · Gestão inteligente para sua marcenaria</footer>
 
 <script>
-const SUPABASE_URL =
-"https://hzszfjjqdvqscqlzagzf.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
-
-const URL_APLICATIVO =
-"https://euzivanbs-hue.github.io/orcamarcenaria/";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-const telas = [
-    "telaLogin",
-    "telaCadastro",
-    "telaRecuperacao",
-    "telaNovaSenha",
-    "telaPrincipal",
-    "telaClientes"
-];
+const SUPABASE_URL = "https://hzszfjjqdvqscqlzagzf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioAtual = null;
-let clienteEditando = null;
-let clientesCache = [];
+let listaClientes = [];
+let listaMateriais = [];
+let recuperacaoAtiva = false;
 
-function mensagem(texto) {
-    document.getElementById("mensagem").textContent = texto;
+const $ = id => document.getElementById(id);
+
+function mostrarMensagem(id, texto, tipo="success") {
+  const el = $(id);
+  el.textContent = texto;
+  el.className = "message " + tipo;
+  el.classList.remove("hidden");
+}
+function esconderMensagem(id) {
+  $(id).classList.add("hidden");
+}
+function mostrarAuthMensagem(texto, tipo="error") {
+  mostrarMensagem("authMessage", texto, tipo);
+}
+function esconderTelasInternas() {
+  ["mainSection","clientesSection","materiaisSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
+}
+function mostrarLogin() {
+  $("authTitle").textContent = "Entrar no OrçaMarcenaria";
+  ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
+  $("loginForm").classList.remove("hidden");
+  esconderMensagem("authMessage");
+}
+function mostrarCadastro() {
+  $("authTitle").textContent = "Criar conta";
+  ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
+  $("signupForm").classList.remove("hidden");
+  esconderMensagem("authMessage");
+}
+function mostrarRecuperacao() {
+  $("authTitle").textContent = "Recuperar senha";
+  ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
+  $("recoveryForm").classList.remove("hidden");
+  esconderMensagem("authMessage");
+}
+function mostrarNovaSenha() {
+  $("authSection").classList.remove("hidden");
+  esconderTelasInternas();
+  $("authTitle").textContent = "Criar nova senha";
+  ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
+  $("newPasswordForm").classList.remove("hidden");
 }
 
-function mostrarTela(id) {
-    telas.forEach(tela => {
-        document.getElementById(tela).classList.add("hidden");
-    });
-
-    document.getElementById(id).classList.remove("hidden");
-    mensagem("");
+async function entrar() {
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  if (!email || !password) return mostrarAuthMensagem("Informe o e-mail e a senha.");
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if (error) return mostrarAuthMensagem("Não foi possível entrar: " + error.message);
+  await mostrarPrincipal(data.user);
 }
 
-function mostrarPrincipal(usuario) {
-    usuarioAtual = usuario;
-
-    const nome = usuario.user_metadata?.nome || usuario.email || "Usuário";
-
-    document.getElementById("nomeUsuario").textContent =
-        "Olá, " + nome;
-
-    mostrarTela("telaPrincipal");
+async function cadastrar() {
+  const nome = $("signupName").value.trim();
+  const email = $("signupEmail").value.trim();
+  const password = $("signupPassword").value;
+  const confirm = $("signupConfirm").value;
+  if (!nome || !email || !password) return mostrarAuthMensagem("Preencha todos os campos.");
+  if (password.length < 6) return mostrarAuthMensagem("A senha precisa ter pelo menos 6 caracteres.");
+  if (password !== confirm) return mostrarAuthMensagem("As senhas não conferem.");
+  const {data,error} = await db.auth.signUp({
+    email,password,
+    options:{
+      data:{nome},
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+  if (error) return mostrarAuthMensagem("Erro no cadastro: " + error.message);
+  if (data.session) {
+    await mostrarPrincipal(data.user);
+  } else {
+    mostrarLogin();
+    mostrarAuthMensagem("Cadastro realizado! Confira seu e-mail para confirmar a conta antes de entrar.","success");
+  }
 }
 
-function limparFormularioCliente() {
-    document.getElementById("formCliente").reset();
-    clienteEditando = null;
-
-    document.getElementById("btnSalvarCliente").textContent =
-        "Salvar cliente";
-
-    document.getElementById("btnCancelarEdicao").classList.add("hidden");
+async function recuperarSenha() {
+  const email = $("recoveryEmail").value.trim();
+  if (!email) return mostrarAuthMensagem("Informe seu e-mail.");
+  const {error} = await db.auth.resetPasswordForEmail(email,{
+    redirectTo: window.location.origin + window.location.pathname
+  });
+  if (error) return mostrarAuthMensagem("Erro ao enviar: " + error.message);
+  mostrarAuthMensagem("Se o endereço estiver cadastrado, você receberá um link para redefinir a senha.","success");
 }
 
-function valor(id) {
-    return document.getElementById(id).value.trim();
+async function atualizarSenha() {
+  const senha = $("newPassword").value;
+  const confirm = $("newPasswordConfirm").value;
+  if (senha.length < 6) return mostrarAuthMensagem("A senha precisa ter pelo menos 6 caracteres.");
+  if (senha !== confirm) return mostrarAuthMensagem("As senhas não conferem.");
+  const {error} = await db.auth.updateUser({password:senha});
+  if (error) return mostrarAuthMensagem("Não foi possível atualizar a senha: " + error.message);
+  recuperacaoAtiva = false;
+  mostrarAuthMensagem("Senha atualizada com sucesso. Você já pode acessar sua conta.","success");
+  $("newPassword").value = "";
+  $("newPasswordConfirm").value = "";
+  setTimeout(() => mostrarPrincipal(usuarioAtual),1200);
 }
 
-// NAVEGAÇÃO
-
-document.getElementById("abrirCadastro").onclick =
-    () => mostrarTela("telaCadastro");
-
-document.getElementById("abrirRecuperacao").onclick =
-    () => mostrarTela("telaRecuperacao");
-
-document.getElementById("voltarLogin1").onclick =
-    () => mostrarTela("telaLogin");
-
-document.getElementById("voltarLogin2").onclick =
-    () => mostrarTela("telaLogin");
-
-document.getElementById("abrirClientes").onclick = async () => {
-    limparFormularioCliente();
-    mostrarTela("telaClientes");
-    await carregarClientes();
-};
-
-document.getElementById("voltarPainel").onclick =
-    () => mostrarTela("telaPrincipal");
-
-// CADASTRO DE CONTA
-
-document.getElementById("btnCadastrar").onclick = async () => {
-    const nome = valor("nomeCadastro");
-    const email = valor("emailCadastro");
-    const senha = document.getElementById("senhaCadastro").value;
-    const confirmar = document.getElementById("confirmarSenha").value;
-
-    if (!nome || !email || !senha || !confirmar) {
-        mensagem("Preencha todos os campos.");
-        return;
-    }
-
-    if (senha.length < 6) {
-        mensagem("A senha precisa ter pelo menos 6 caracteres.");
-        return;
-    }
-
-    if (senha !== confirmar) {
-        mensagem("As senhas não são iguais.");
-        return;
-    }
-
-    const botao = document.getElementById("btnCadastrar");
-    botao.disabled = true;
-
-    try {
-        const { data, error } = await supabaseClient.auth.signUp({
-            email,
-            password: senha,
-            options: {
-                emailRedirectTo: URL_APLICATIVO,
-                data: { nome }
-            }
-        });
-
-        if (error) throw error;
-
-        if (data.session) {
-            mostrarPrincipal(data.user);
-        } else {
-            mostrarTela("telaLogin");
-            mensagem("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
-        }
-
-    } catch (error) {
-        mensagem("Erro no cadastro: " + error.message);
-    } finally {
-        botao.disabled = false;
-    }
-};
-
-// LOGIN
-
-document.getElementById("btnEntrar").onclick = async () => {
-    const email = valor("emailLogin");
-    const senha = document.getElementById("senhaLogin").value;
-
-    if (!email || !senha) {
-        mensagem("Informe seu e-mail e sua senha.");
-        return;
-    }
-
-    const botao = document.getElementById("btnEntrar");
-    botao.disabled = true;
-    botao.textContent = "Entrando...";
-
-    try {
-        const { data, error } =
-            await supabaseClient.auth.signInWithPassword({
-                email,
-                password: senha
-            });
-
-        if (error) throw error;
-
-        mostrarPrincipal(data.user);
-
-    } catch (error) {
-        mensagem("Não foi possível entrar: " + error.message);
-    } finally {
-        botao.disabled = false;
-        botao.textContent = "Entrar";
-    }
-};
-
-// RECUPERAÇÃO DE SENHA
-
-document.getElementById("btnRecuperar").onclick = async () => {
-    const email = valor("emailRecuperacao");
-
-    if (!email) {
-        mensagem("Informe seu e-mail.");
-        return;
-    }
-
-    try {
-        const { error } =
-            await supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo: URL_APLICATIVO
-            });
-
-        if (error) throw error;
-
-        mensagem("Solicitação enviada. Verifique seu e-mail.");
-
-    } catch (error) {
-        mensagem("Erro: " + error.message);
-    }
-};
-
-// ALTERAÇÃO DE SENHA
-
-document.getElementById("btnSalvarSenha").onclick = async () => {
-    const senha = document.getElementById("novaSenha").value;
-    const confirmar = document.getElementById("confirmarNovaSenha").value;
-
-    if (senha.length < 6) {
-        mensagem("A senha precisa ter pelo menos 6 caracteres.");
-        return;
-    }
-
-    if (senha !== confirmar) {
-        mensagem("As senhas não são iguais.");
-        return;
-    }
-
-    try {
-        const { error } = await supabaseClient.auth.updateUser({
-            password: senha
-        });
-
-        if (error) throw error;
-
-        mensagem("Senha alterada com sucesso!");
-        mostrarTela("telaLogin");
-
-    } catch (error) {
-        mensagem("Erro ao alterar senha: " + error.message);
-    }
-};
-
-// SAIR
-
-document.getElementById("btnSair").onclick = async () => {
-    const { error } = await supabaseClient.auth.signOut();
-
-    if (error) {
-        mensagem("Erro ao sair: " + error.message);
-        return;
-    }
-
-    usuarioAtual = null;
-    clientesCache = [];
-    mostrarTela("telaLogin");
-};
-
-// CAMPOS DOS CLIENTES
-
-const camposCliente = [
-    ["clienteNome", "nome"],
-    ["clienteDocumento", "documento"],
-    ["clienteTelefone", "telefone"],
-    ["clienteEmail", "email"],
-    ["clienteCep", "cep"],
-    ["clienteLogradouro", "logradouro"],
-    ["clienteNumero", "numero"],
-    ["clienteComplemento", "complemento"],
-    ["clienteBairro", "bairro"],
-    ["clienteCidade", "cidade"],
-    ["clienteEstado", "estado"],
-    ["clienteObservacoes", "observacoes"]
-];
-
-function obterDadosFormulario() {
-    const dados = {};
-
-    camposCliente.forEach(([id, coluna]) => {
-        dados[coluna] = valor(id);
-    });
-
-    return dados;
+async function mostrarPrincipal(user) {
+  usuarioAtual = user;
+  if (!user) return;
+  recuperacaoAtiva = false;
+  $("authSection").classList.add("hidden");
+  esconderTelasInternas();
+  $("mainSection").classList.remove("hidden");
+  $("headerActions").classList.remove("hidden");
+  const nome = user.user_metadata?.nome || user.email || "Usuário";
+  $("welcomeName").textContent = nome;
+  $("userLabel").textContent = user.email || "";
 }
 
-// SALVAR OU ATUALIZAR CLIENTE
+async function sair() {
+  const {error} = await db.auth.signOut();
+  if (error) return alert("Erro ao sair: " + error.message);
+  usuarioAtual = null;
+  $("headerActions").classList.add("hidden");
+  esconderTelasInternas();
+  $("authSection").classList.remove("hidden");
+  mostrarLogin();
+}
 
-document.getElementById("formCliente").addEventListener("submit", async (evento) => {
-    evento.preventDefault();
+function abrirModulo(modulo) {
+  esconderTelasInternas();
+  if (modulo === "clientes") {
+    $("clientesSection").classList.remove("hidden");
+    carregarClientes();
+  } else if (modulo === "materiais") {
+    $("materiaisSection").classList.remove("hidden");
+    carregarMateriais();
+    if (!$("materialData").value) $("materialData").value = dataLocalHoje();
+  }
+}
+function voltarPainel() {
+  esconderTelasInternas();
+  $("mainSection").classList.remove("hidden");
+}
+function moduloFuturo(nome) {
+  esconderTelasInternas();
+  $("futureTitle").textContent = nome;
+  $("futureSection").classList.remove("hidden");
+}
+function dataLocalHoje() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+function escaparHTML(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
 
-    if (!usuarioAtual) {
-        mensagem("Sua sessão expirou. Entre novamente.");
-        return;
-    }
+/* CLIENTES */
+function limparCliente() {
+  $("clienteForm").reset();
+  $("clienteId").value = "";
+  $("clienteSaveButton").textContent = "Salvar cliente";
+  esconderMensagem("clientesMessage");
+}
 
-    const dados = obterDadosFormulario();
+$("clienteForm").addEventListener("submit", salvarCliente);
 
-    if (!dados.nome) {
-        mensagem("Informe o nome do cliente.");
-        return;
-    }
-
-    const botao = document.getElementById("btnSalvarCliente");
-    botao.disabled = true;
-    botao.textContent = "Salvando...";
-
-    try {
-        let resultado;
-
-        if (clienteEditando) {
-            resultado = await supabaseClient
-                .from("clientes")
-                .update(dados)
-                .eq("id", clienteEditando)
-                .eq("user_id", usuarioAtual.id)
-                .select();
-        } else {
-            dados.user_id = usuarioAtual.id;
-
-            resultado = await supabaseClient
-                .from("clientes")
-                .insert([dados])
-                .select();
-        }
-
-        if (resultado.error) throw resultado.error;
-
-        mensagem(
-            clienteEditando
-                ? "Cliente atualizado com sucesso!"
-                : "Cliente cadastrado com sucesso!"
-        );
-
-        limparFormularioCliente();
-        await carregarClientes();
-
-    } catch (error) {
-        mensagem("Erro ao salvar cliente: " + error.message);
-    } finally {
-        botao.disabled = false;
-        botao.textContent = clienteEditando
-            ? "Atualizar cliente"
-            : "Salvar cliente";
-    }
-});
-
-// CARREGAR CLIENTES
+async function salvarCliente(e) {
+  e.preventDefault();
+  if (!usuarioAtual) return;
+  const id = $("clienteId").value;
+  const registro = {
+    nome:$("clienteNome").value.trim(),
+    documento:$("clienteDocumento").value.trim(),
+    telefone:$("clienteTelefone").value.trim(),
+    email:$("clienteEmail").value.trim(),
+    cep:$("clienteCep").value.trim(),
+    logradouro:$("clienteLogradouro").value.trim(),
+    numero:$("clienteNumero").value.trim(),
+    complemento:$("clienteComplemento").value.trim(),
+    bairro:$("clienteBairro").value.trim(),
+    cidade:$("clienteCidade").value.trim(),
+    estado:$("clienteEstado").value.trim().toUpperCase(),
+    observacoes:$("clienteObservacoes").value.trim()
+  };
+  let resultado;
+  if (id) {
+    resultado = await db.from("clientes").update(registro).eq("id",id).eq("user_id",usuarioAtual.id);
+  } else {
+    registro.user_id = usuarioAtual.id;
+    resultado = await db.from("clientes").insert(registro);
+  }
+  if (resultado.error) return mostrarMensagem("clientesMessage","Erro ao salvar cliente: "+resultado.error.message,"error");
+  mostrarMensagem("clientesMessage",id ? "Cliente atualizado com sucesso!" : "Cliente cadastrado com sucesso!");
+  limparCliente();
+  await carregarClientes();
+}
 
 async function carregarClientes() {
-    if (!usuarioAtual) return;
-
-    const lista = document.getElementById("listaClientes");
-    lista.textContent = "Carregando clientes...";
-
-    try {
-        const { data, error } = await supabaseClient
-            .from("clientes")
-            .select("*")
-            .eq("user_id", usuarioAtual.id)
-            .order("nome", { ascending: true });
-
-        if (error) throw error;
-
-        clientesCache = data || [];
-        renderizarClientes();
-
-    } catch (error) {
-        lista.textContent = "Erro ao carregar clientes: " + error.message;
-    }
+  if (!usuarioAtual) return;
+  $("clientesLista").innerHTML = '<tr><td colspan="4">Carregando...</td></tr>';
+  const {data,error} = await db.from("clientes").select("*").eq("user_id",usuarioAtual.id).order("nome");
+  if (error) {
+    $("clientesLista").innerHTML = '<tr><td colspan="4">Erro ao carregar clientes.</td></tr>';
+    mostrarMensagem("clientesMessage","Erro ao carregar clientes: "+error.message,"error");
+    return;
+  }
+  listaClientes = data || [];
+  filtrarClientes();
 }
 
-// MOSTRAR CLIENTES
-
-function renderizarClientes() {
-    const lista = document.getElementById("listaClientes");
-    const pesquisa = valor("pesquisaClientes").toLowerCase();
-
-    lista.replaceChildren();
-
-    const filtrados = clientesCache.filter(cliente => {
-        const texto = [
-            cliente.nome,
-            cliente.documento,
-            cliente.telefone
-        ].join(" ").toLowerCase();
-
-        return texto.includes(pesquisa);
-    });
-
-    if (filtrados.length === 0) {
-        const vazio = document.createElement("p");
-        vazio.textContent = clientesCache.length
-            ? "Nenhum cliente encontrado nessa pesquisa."
-            : "Você ainda não cadastrou clientes.";
-
-        lista.appendChild(vazio);
-        return;
-    }
-
-    filtrados.forEach(cliente => {
-        const cartao = document.createElement("div");
-        cartao.className = "cliente";
-
-        const titulo = document.createElement("strong");
-        titulo.textContent = cliente.nome;
-        cartao.appendChild(titulo);
-
-        const detalhes = [
-            ["CPF/CNPJ", cliente.documento],
-            ["Telefone", cliente.telefone],
-            ["E-mail", cliente.email],
-            ["Endereço", [
-                cliente.logradouro,
-                cliente.numero,
-                cliente.complemento,
-                cliente.bairro,
-                cliente.cidade,
-                cliente.estado,
-                cliente.cep
-            ].filter(Boolean).join(", ")],
-            ["Observações", cliente.observacoes]
-        ];
-
-        detalhes.forEach(([rotulo, conteudo]) => {
-            if (!conteudo) return;
-
-            const linha = document.createElement("p");
-            linha.textContent = rotulo + ": " + conteudo;
-            cartao.appendChild(linha);
-        });
-
-        const acoes = document.createElement("div");
-        acoes.className = "acoes";
-
-        const editar = document.createElement("button");
-        editar.textContent = "Editar";
-        editar.onclick = () => editarCliente(cliente);
-
-        const excluir = document.createElement("button");
-        excluir.textContent = "Excluir";
-        excluir.className = "perigo";
-        excluir.onclick = () => excluirCliente(cliente);
-
-        acoes.append(editar, excluir);
-        cartao.appendChild(acoes);
-        lista.appendChild(cartao);
-    });
+function filtrarClientes() {
+  const busca = $("clienteBusca").value.toLowerCase().trim();
+  const filtrados = listaClientes.filter(c =>
+    [c.nome,c.documento,c.telefone].some(v => String(v || "").toLowerCase().includes(busca))
+  );
+  $("clientesLista").innerHTML = filtrados.length ? filtrados.map(c => `
+    <tr>
+      <td>${escaparHTML(c.nome)}</td>
+      <td>${escaparHTML(c.telefone || "-")}</td>
+      <td>${escaparHTML(c.documento || "-")}</td>
+      <td>
+        <button class="small" onclick="editarCliente('${c.id}')">Editar</button>
+        <button class="small danger" onclick="excluirCliente('${c.id}')">Excluir</button>
+      </td>
+    </tr>`).join("") : '<tr><td colspan="4">Nenhum cliente encontrado.</td></tr>';
 }
 
-// PESQUISA
-
-document.getElementById("pesquisaClientes").addEventListener(
-    "input",
-    renderizarClientes
-);
-
-// EDITAR CLIENTE
-
-function editarCliente(cliente) {
-    clienteEditando = cliente.id;
-
-    camposCliente.forEach(([id, coluna]) => {
-        document.getElementById(id).value = cliente[coluna] || "";
-    });
-
-    document.getElementById("btnSalvarCliente").textContent =
-        "Atualizar cliente";
-
-    document.getElementById("btnCancelarEdicao").classList.remove("hidden");
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    mensagem("Editando: " + cliente.nome);
+function editarCliente(id) {
+  const c = listaClientes.find(x => x.id === id);
+  if (!c) return;
+  $("clienteId").value = c.id;
+  $("clienteNome").value = c.nome || "";
+  $("clienteDocumento").value = c.documento || "";
+  $("clienteTelefone").value = c.telefone || "";
+  $("clienteEmail").value = c.email || "";
+  $("clienteCep").value = c.cep || "";
+  $("clienteLogradouro").value = c.logradouro || "";
+  $("clienteNumero").value = c.numero || "";
+  $("clienteComplemento").value = c.complemento || "";
+  $("clienteBairro").value = c.bairro || "";
+  $("clienteCidade").value = c.cidade || "";
+  $("clienteEstado").value = c.estado || "";
+  $("clienteObservacoes").value = c.observacoes || "";
+  $("clienteSaveButton").textContent = "Atualizar cliente";
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
-// CANCELAR EDIÇÃO
-
-document.getElementById("btnCancelarEdicao").onclick = () => {
-    limparFormularioCliente();
-    mensagem("Edição cancelada.");
-};
-
-// EXCLUIR CLIENTE
-
-async function excluirCliente(cliente) {
-    const confirmar = window.confirm(
-        "Deseja realmente excluir o cliente " + cliente.nome + "?"
-    );
-
-    if (!confirmar) return;
-
-    try {
-        const { error } = await supabaseClient
-            .from("clientes")
-            .delete()
-            .eq("id", cliente.id)
-            .eq("user_id", usuarioAtual.id);
-
-        if (error) throw error;
-
-        if (clienteEditando === cliente.id) {
-            limparFormularioCliente();
-        }
-
-        mensagem("Cliente excluído com sucesso!");
-        await carregarClientes();
-
-    } catch (error) {
-        mensagem("Erro ao excluir cliente: " + error.message);
-    }
+async function excluirCliente(id) {
+  if (!confirm("Tem certeza de que deseja excluir este cliente?")) return;
+  const {error} = await db.from("clientes").delete().eq("id",id).eq("user_id",usuarioAtual.id);
+  if (error) return mostrarMensagem("clientesMessage","Erro ao excluir: "+error.message,"error");
+  mostrarMensagem("clientesMessage","Cliente excluído com sucesso!");
+  await carregarClientes();
 }
 
-// AUTENTICAÇÃO
+/* MATERIAIS */
+function limparMaterial() {
+  $("materialForm").reset();
+  $("materialId").value = "";
+  $("materialData").value = dataLocalHoje();
+  $("materialSaveButton").textContent = "Salvar material";
+  esconderMensagem("materiaisMessage");
+}
 
-supabaseClient.auth.onAuthStateChange((evento, session) => {
-    if (evento === "PASSWORD_RECOVERY") {
-        mostrarTela("telaNovaSenha");
-        return;
-    }
+$("materialForm").addEventListener("submit", salvarMaterial);
 
-    if (session && evento === "SIGNED_IN") {
-        mostrarPrincipal(session.user);
-    }
+async function salvarMaterial(e) {
+  e.preventDefault();
+  if (!usuarioAtual) return;
+  const id = $("materialId").value;
+  const preco = Number($("materialPreco").value);
+  if (!Number.isFinite(preco) || preco < 0) {
+    return mostrarMensagem("materiaisMessage","Informe um preço válido.","error");
+  }
+  const registro = {
+    nome:$("materialNome").value.trim(),
+    categoria:$("materialCategoria").value.trim(),
+    marca_fornecedor:$("materialFornecedor").value.trim(),
+    unidade:$("materialUnidade").value,
+    preco:preco,
+    data_atualizacao:$("materialData").value || dataLocalHoje(),
+    observacoes:$("materialObservacoes").value.trim()
+  };
+  if (!registro.nome || !registro.unidade) {
+    return mostrarMensagem("materiaisMessage","Preencha o nome e a unidade do material.","error");
+  }
+  let resultado;
+  if (id) {
+    resultado = await db.from("materiais").update(registro).eq("id",id).eq("user_id",usuarioAtual.id);
+  } else {
+    registro.user_id = usuarioAtual.id;
+    resultado = await db.from("materiais").insert(registro);
+  }
+  if (resultado.error) {
+    return mostrarMensagem("materiaisMessage","Erro ao salvar material: "+resultado.error.message,"error");
+  }
+  mostrarMensagem("materiaisMessage",id ? "Material atualizado com sucesso!" : "Material cadastrado com sucesso!");
+  limparMaterial();
+  await carregarMateriais();
+}
 
-    if (!session && evento === "SIGNED_OUT") {
-        usuarioAtual = null;
-        clientesCache = [];
-        mostrarTela("telaLogin");
-    }
+async function carregarMateriais() {
+  if (!usuarioAtual) return;
+  $("materiaisLista").innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+  const {data,error} = await db.from("materiais").select("*").eq("user_id",usuarioAtual.id).order("nome");
+  if (error) {
+    $("materiaisLista").innerHTML = '<tr><td colspan="6">Erro ao carregar materiais.</td></tr>';
+    mostrarMensagem("materiaisMessage","Erro ao carregar materiais: "+error.message,"error");
+    return;
+  }
+  listaMateriais = data || [];
+  filtrarMateriais();
+}
+
+function filtrarMateriais() {
+  const busca = $("materialBusca").value.toLowerCase().trim();
+  const filtrados = listaMateriais.filter(m =>
+    [m.nome,m.categoria,m.marca_fornecedor].some(v => String(v || "").toLowerCase().includes(busca))
+  );
+  $("materiaisLista").innerHTML = filtrados.length ? filtrados.map(m => `
+    <tr>
+      <td>${escaparHTML(m.nome)}</td>
+      <td>${escaparHTML(m.categoria || "-")}</td>
+      <td>${escaparHTML(m.unidade)}</td>
+      <td>${formatarMoeda(m.preco)}</td>
+      <td>${m.data_atualizacao ? escaparHTML(m.data_atualizacao.split("-").reverse().join("/")) : "-"}</td>
+      <td>
+        <button class="small" onclick="editarMaterial('${m.id}')">Editar</button>
+        <button class="small danger" onclick="excluirMaterial('${m.id}')">Excluir</button>
+      </td>
+    </tr>`).join("") : '<tr><td colspan="6">Nenhum material encontrado.</td></tr>';
+}
+
+function editarMaterial(id) {
+  const m = listaMateriais.find(x => x.id === id);
+  if (!m) return;
+  $("materialId").value = m.id;
+  $("materialNome").value = m.nome || "";
+  $("materialCategoria").value = m.categoria || "";
+  $("materialFornecedor").value = m.marca_fornecedor || "";
+  $("materialUnidade").value = m.unidade || "";
+  $("materialPreco").value = Number(m.preco || 0).toFixed(2);
+  $("materialData").value = m.data_atualizacao || dataLocalHoje();
+  $("materialObservacoes").value = m.observacoes || "";
+  $("materialSaveButton").textContent = "Atualizar material";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function excluirMaterial(id) {
+  if (!confirm("Tem certeza de que deseja excluir este material?")) return;
+  const {error} = await db.from("materiais").delete().eq("id",id).eq("user_id",usuarioAtual.id);
+  if (error) return mostrarMensagem("materiaisMessage","Erro ao excluir material: "+error.message,"error");
+  mostrarMensagem("materiaisMessage","Material excluído com sucesso!");
+  await carregarMateriais();
+}
+
+/* INICIALIZAÇÃO E SESSÃO */
+db.auth.onAuthStateChange((event,session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    recuperacaoAtiva = true;
+    mostrarNovaSenha();
+    return;
+  }
+  if (event === "SIGNED_OUT") {
+    usuarioAtual = null;
+    $("headerActions").classList.add("hidden");
+    esconderTelasInternas();
+    $("authSection").classList.remove("hidden");
+    mostrarLogin();
+    return;
+  }
+  if (session?.user && !recuperacaoAtiva) {
+    mostrarPrincipal(session.user);
+  }
 });
 
-// INICIAR APLICATIVO
-
-async function iniciarAplicativo() {
-    const { data, error } = await supabaseClient.auth.getSession();
-
-    if (error) {
-        mensagem("Não foi possível verificar sua sessão.");
-        return;
-    }
-
-    if (data.session) {
-        mostrarPrincipal(data.session.user);
-    } else {
-        mostrarTela("telaLogin");
-    }
+async function iniciarAplicacao() {
+  const hash = window.location.hash || "";
+  if (hash.includes("type=recovery")) {
+    recuperacaoAtiva = true;
+    mostrarNovaSenha();
+  }
+  const {data,error} = await db.auth.getSession();
+  if (error) {
+    mostrarLogin();
+    mostrarAuthMensagem("Não foi possível verificar sua sessão: "+error.message);
+    return;
+  }
+  if (data.session?.user && !recuperacaoAtiva) {
+    await mostrarPrincipal(data.session.user);
+  } else if (!recuperacaoAtiva) {
+    $("authSection").classList.remove("hidden");
+    mostrarLogin();
+  }
 }
 
-iniciarAplicativo();
-
+iniciarAplicacao();
 </script>
-
 </body>
 </html>
