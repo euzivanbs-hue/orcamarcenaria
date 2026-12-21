@@ -120,7 +120,9 @@ footer {
   <h2>Nova conta</h2>
   <input type="text" placeholder="Seu nome">
   <input type="email" placeholder="Seu e-mail">
-  <input type="password" placeholder="Crie uma senha">
+ <input type="password" id="senhaCadastro" placeholder="Crie uma senha">
+
+  <input type="password" id="confirmarSenha" placeholder="Confirme sua senha">
  
   <button onclick="cadastrar()">
     Cadastrar
@@ -136,23 +138,55 @@ footer {
 function mostrarCadastro() {
   document.getElementById("cadastro").style.display = "block";
 }
-async function cadastrar() {
+async function cadastrar() async function cadastrar() {
   const nome = document.querySelector(
     '#cadastro input[type="text"]'
-  ).value;
+  ).value.trim();
 
   const email = document.querySelector(
     '#cadastro input[type="email"]'
+  ).value.trim();
+
+  const senha = document.getElementById(
+    "senhaCadastro"
   ).value;
 
-  const senha = document.querySelector(
-    '#cadastro input[type="password"]'
+  const confirmarSenha = document.getElementById(
+    "confirmarSenha"
   ).value;
 
-  if (!nome || !email || !senha) {
+  if (!nome || !email || !senha || !confirmarSenha) {
     alert("Preencha todos os campos.");
     return;
   }
+
+  if (senha.length < 6) {
+    alert("A senha precisa ter pelo menos 6 caracteres.");
+    return;
+  }
+
+  if (senha !== confirmarSenha) {
+    alert("As senhas não são iguais. Confira novamente.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: senha,
+    options: {
+      data: {
+        nome: nome
+      }
+    }
+  });
+
+  if (error) {
+    alert("Erro no cadastro: " + error.message);
+    return;
+  }
+
+  alert("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
+}
 
   const { data, error } = await supabaseClient.auth.signUp({
     email: email,
