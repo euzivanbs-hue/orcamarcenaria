@@ -6,288 +6,554 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrçaMarcenaria</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 body {
-  margin: 0;
-  background: #171717;
-  color: #ffffff;
-  font-family: Arial, sans-serif;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #eee;
 }
 
 header {
-  background: #242424;
-  padding: 24px;
-  border-bottom: 3px solid #a47743;
+    background: #080808;
+    border-bottom: 2px solid #c5a253;
+    padding: 20px;
+    text-align: center;
 }
 
 header h1 {
-  margin: 0;
-  color: #d2a36c;
+    color: #d6b45e;
+    margin: 0;
 }
 
 header p {
-  color: #bbb;
-  margin-bottom: 0;
+    color: #aaa;
+    margin-bottom: 0;
 }
 
-main {
-  max-width: 480px;
-  margin: 50px auto;
-  padding: 20px;
+.container {
+    width: 92%;
+    max-width: 850px;
+    margin: 35px auto;
 }
 
-.card {
-  background: #292929;
-  padding: 25px;
-  border-radius: 12px;
-  border: 1px solid #444;
+.panel {
+    background: #1d1d1d;
+    padding: 25px;
+    border: 1px solid #393939;
+    border-radius: 10px;
+    margin-bottom: 20px;
 }
 
 h2 {
-  color: #d2a36c;
-  text-align: center;
+    color: #d6b45e;
+    margin-top: 0;
 }
 
 input {
-  width: 100%;
-  padding: 14px;
-  margin: 10px 0;
-  border-radius: 6px;
-  border: 1px solid #555;
-  background: #181818;
-  color: white;
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin: 12px 0;
+    background: #292929;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 5px;
+    font-size: 16px;
 }
 
 button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 15px;
-  background: #a47743;
-  color: white;
-  border: 0;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    background: #c5a253;
+    color: #111;
+    border: none;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
 }
 
 button:hover {
-  background: #bd925c;
+    background: #e0c477;
+}
+
+button.secundario {
+    background: #333;
+    color: #eee;
+    border: 1px solid #777;
+}
+
+.link {
+    display: block;
+    color: #d6b45e;
+    text-align: center;
+    margin-top: 18px;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.menu-card {
+    background: #292929;
+    border: 1px solid #8e743c;
+    border-radius: 8px;
+    padding: 22px;
+    text-align: center;
+}
+
+.menu-card h3 {
+    color: #d6b45e;
+    margin-top: 0;
+}
+
+.menu-card p {
+    color: #bbb;
+    font-size: 14px;
+}
+
+#mensagem {
+    margin-top: 15px;
+    text-align: center;
+    line-height: 1.5;
+    color: #d6b45e;
 }
 
 footer {
-  text-align: center;
-  color: #888;
-  margin-top: 30px;
-  font-size: 12px;
+    text-align: center;
+    color: #777;
+    padding: 25px;
+    font-size: 12px;
 }
-
-#cadastro {
-  margin-top: 25px;
-}
-
 </style>
 </head>
 
 <body>
 
 <header>
-  <h1>OrçaMarcenaria</h1>
-  <p>Gestão inteligente para sua marcenaria</p>
+    <h1>OrçaMarcenaria</h1>
+    <p>Gestão inteligente para sua marcenaria</p>
 </header>
 
-<main>
-  <section class="card">
+<div class="container">
 
-    <h2>Bem-vindo!</h2>
-    <p>Entre na sua conta para começar.</p>
+    <!-- LOGIN -->
+    <section id="telaLogin" class="panel">
+        <h2>Acessar minha conta</h2>
 
-    <input
-      type="email"
-      id="emailLogin"
-      placeholder="Seu e-mail"
-    >
+        <input type="email" id="emailLogin"
+        placeholder="Seu e-mail">
 
-    <input
-      type="password"
-      id="senhaLogin"
-      placeholder="Sua senha"
-    >
+        <input type="password" id="senhaLogin"
+        placeholder="Sua senha">
 
-    <button type="button">
-      Entrar
-    </button>
+        <button id="btnEntrar">Entrar</button>
 
-    <p style="text-align:center">
-      Ainda não tem conta?
-    </p>
+        <span class="link" id="abrirCadastro">
+            Criar minha conta
+        </span>
 
-    <button
-      type="button"
-      onclick="mostrarCadastro()"
-    >
-      Criar minha conta
-    </button>
+        <span class="link" id="abrirRecuperacao">
+            Esqueci minha senha
+        </span>
+    </section>
 
-    <div id="cadastro" style="display:none">
+    <!-- CADASTRO -->
+    <section id="telaCadastro" class="panel hidden">
+        <h2>Criar minha conta</h2>
 
-      <h2>Nova conta</h2>
+        <input type="text" id="nomeCadastro"
+        placeholder="Nome completo">
 
-      <input
-        type="text"
-        id="nomeCadastro"
-        placeholder="Seu nome"
-      >
+        <input type="email" id="emailCadastro"
+        placeholder="Seu e-mail">
 
-      <input
-        type="email"
-        id="emailCadastro"
-        placeholder="Seu e-mail"
-      >
+        <input type="password" id="senhaCadastro"
+        placeholder="Crie uma senha">
 
-      <input
-        type="password"
-        id="senhaCadastro"
-        placeholder="Crie uma senha"
-      >
+        <input type="password" id="confirmarSenha"
+        placeholder="Confirme sua senha">
 
-      <input
-        type="password"
-        id="confirmarSenha"
-        placeholder="Confirme sua senha"
-      >
+        <button id="btnCadastrar">Criar conta</button>
 
-      <button
-        type="button"
-        onclick="cadastrar()"
-      >
-        Cadastrar
-      </button>
+        <span class="link" id="voltarLogin1">
+            Voltar ao login
+        </span>
+    </section>
 
-      <button
-        type="button"
-        onclick="reenviarConfirmacao()"
-      >
-        Reenviar e-mail de confirmação
-      </button>
+    <!-- RECUPERAÇÃO -->
+    <section id="telaRecuperacao" class="panel hidden">
+        <h2>Recuperar senha</h2>
 
-    </div>
+        <p>Informe seu e-mail para receber as instruções de recuperação.</p>
 
-  </section>
+        <input type="email" id="emailRecuperacao"
+        placeholder="Seu e-mail">
 
-  <footer>
-    OrçaMarcenaria © 2026
-  </footer>
-</main>
+        <button id="btnRecuperar">Enviar recuperação</button>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <span class="link" id="voltarLogin2">
+            Voltar ao login
+        </span>
+    </section>
+
+    <!-- NOVA SENHA -->
+    <section id="telaNovaSenha" class="panel hidden">
+        <h2>Criar nova senha</h2>
+
+        <input type="password" id="novaSenha"
+        placeholder="Nova senha">
+
+        <input type="password" id="confirmarNovaSenha"
+        placeholder="Confirme a nova senha">
+
+        <button id="btnSalvarSenha">Salvar nova senha</button>
+    </section>
+
+    <!-- PAINEL PRINCIPAL -->
+    <section id="telaPrincipal" class="hidden">
+
+        <div class="panel">
+            <h2>Bem-vindo ao OrçaMarcenaria!</h2>
+            <p id="nomeUsuario"></p>
+            <p>Seu ambiente de gestão está pronto para começar.</p>
+            <button id="btnSair" class="secundario">
+                Sair da conta
+            </button>
+        </div>
+
+        <div class="grid">
+
+            <div class="menu-card">
+                <h3>Clientes</h3>
+                <p>Cadastro e gerenciamento de clientes.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Materiais</h3>
+                <p>Cadastro de materiais e categorias.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Orçamentos</h3>
+                <p>Criação e controle de orçamentos.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Projetos</h3>
+                <p>Organização dos projetos da marcenaria.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Recibos</h3>
+                <p>Emissão de recibos de pagamento.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Contratos</h3>
+                <p>Contratos de prestação de serviços.</p>
+            </div>
+
+            <div class="menu-card">
+                <h3>Minha marcenaria</h3>
+                <p>Dados e informações da empresa.</p>
+            </div>
+
+        </div>
+    </section>
+
+    <div id="mensagem"></div>
+
+</div>
+
+<footer>
+    OrçaMarcenaria — Gestão para profissionais da marcenaria
+</footer>
 
 <script>
-
 const SUPABASE_URL =
-  "https://hzszfjjqdvqscqlzagzf.supabase.co";
+"https://hzszfjjqdvqscqlzagzf.supabase.co";
 
 const SUPABASE_KEY =
-  "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
+"sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
 
 const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+    SUPABASE_URL,
+    SUPABASE_KEY
 );
 
 const URL_APLICATIVO =
-  "https://euzivanbs-hue.github.io/orcamarcenaria/";
+"https://euzivanbs-hue.github.io/orcamarcenaria/";
 
-function mostrarCadastro() {
-  document.getElementById("cadastro").style.display = "block";
+const telas = [
+    "telaLogin",
+    "telaCadastro",
+    "telaRecuperacao",
+    "telaNovaSenha",
+    "telaPrincipal"
+];
+
+function mostrarTela(id) {
+    telas.forEach(tela => {
+        document.getElementById(tela).classList.add("hidden");
+    });
+
+    document.getElementById(id).classList.remove("hidden");
+    document.getElementById("mensagem").textContent = "";
 }
 
-async function cadastrar() {
+function mensagem(texto) {
+    document.getElementById("mensagem").textContent = texto;
+}
 
-  const nome = document.getElementById(
-    "nomeCadastro"
-  ).value.trim();
+function mostrarPrincipal(usuario) {
+    mostrarTela("telaPrincipal");
 
-  const email = document.getElementById(
-    "emailCadastro"
-  ).value.trim();
+    const nome =
+        usuario.user_metadata?.nome ||
+        usuario.email ||
+        "Usuário";
 
-  const senha = document.getElementById(
-    "senhaCadastro"
-  ).value;
+    document.getElementById("nomeUsuario").textContent =
+        "Olá, " + nome;
+}
 
-  const confirmarSenha = document.getElementById(
-    "confirmarSenha"
-  ).value;
+// NAVEGAÇÃO
 
-  if (!nome || !email || !senha || !confirmarSenha) {
-    alert("Preencha todos os campos.");
-    return;
-  }
+document.getElementById("abrirCadastro").onclick = () =>
+    mostrarTela("telaCadastro");
 
-  if (senha.length < 6) {
-    alert("A senha precisa ter pelo menos 6 caracteres.");
-    return;
-  }
+document.getElementById("abrirRecuperacao").onclick = () =>
+    mostrarTela("telaRecuperacao");
 
-  if (senha !== confirmarSenha) {
-    alert("As senhas não são iguais. Confira novamente.");
-    return;
-  }
+document.getElementById("voltarLogin1").onclick = () =>
+    mostrarTela("telaLogin");
 
-  const { error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: senha,
-    options: {
-      emailRedirectTo: URL_APLICATIVO,
-      data: {
-        nome: nome
-      }
+document.getElementById("voltarLogin2").onclick = () =>
+    mostrarTela("telaLogin");
+
+// CADASTRO
+
+document.getElementById("btnCadastrar").onclick = async () => {
+
+    const nome = document.getElementById("nomeCadastro").value.trim();
+    const email = document.getElementById("emailCadastro").value.trim();
+    const senha = document.getElementById("senhaCadastro").value;
+    const confirmar = document.getElementById("confirmarSenha").value;
+
+    if (!nome || !email || !senha || !confirmar) {
+        mensagem("Preencha todos os campos.");
+        return;
     }
-  });
 
-  if (error) {
-    alert("Erro no cadastro: " + error.message);
-    return;
-  }
-
-  alert(
-    "Cadastro realizado! Verifique seu e-mail para confirmar a conta."
-  );
-}
-
-async function reenviarConfirmacao() {
-
-  const email = document.getElementById(
-    "emailCadastro"
-  ).value.trim();
-
-  if (!email) {
-    alert("Informe seu e-mail.");
-    return;
-  }
-
-  const { error } = await supabaseClient.auth.resend({
-    type: "signup",
-    email: email,
-    options: {
-      emailRedirectTo: URL_APLICATIVO
+    if (senha.length < 6) {
+        mensagem("A senha precisa ter pelo menos 6 caracteres.");
+        return;
     }
-  });
 
-  if (error) {
-    alert("Erro ao reenviar: " + error.message);
-    return;
-  }
+    if (senha !== confirmar) {
+        mensagem("As senhas não são iguais.");
+        return;
+    }
 
-  alert(
-    "Novo e-mail de confirmação enviado! Verifique sua caixa de entrada."
-  );
+    const botao = document.getElementById("btnCadastrar");
+    botao.disabled = true;
+    botao.textContent = "Cadastrando...";
+
+    try {
+        const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password: senha,
+            options: {
+                emailRedirectTo: URL_APLICATIVO,
+                data: {
+                    nome: nome
+                }
+            }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+            mensagem("Cadastro realizado com sucesso!");
+            mostrarPrincipal(data.user);
+        } else {
+            mensagem(
+                "Cadastro realizado! Verifique seu e-mail para confirmar a conta."
+            );
+            mostrarTela("telaLogin");
+        }
+
+    } catch (error) {
+        mensagem("Erro no cadastro: " + error.message);
+    } finally {
+        botao.disabled = false;
+        botao.textContent = "Criar conta";
+    }
+};
+
+// LOGIN
+
+document.getElementById("btnEntrar").onclick = async () => {
+
+    const email = document.getElementById("emailLogin").value.trim();
+    const senha = document.getElementById("senhaLogin").value;
+
+    if (!email || !senha) {
+        mensagem("Informe seu e-mail e sua senha.");
+        return;
+    }
+
+    const botao = document.getElementById("btnEntrar");
+    botao.disabled = true;
+    botao.textContent = "Entrando...";
+
+    try {
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email,
+                password: senha
+            });
+
+        if (error) throw error;
+
+        mostrarPrincipal(data.user);
+
+    } catch (error) {
+        mensagem("Não foi possível entrar: " + error.message);
+    } finally {
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+    }
+};
+
+// RECUPERAÇÃO DE SENHA
+
+document.getElementById("btnRecuperar").onclick = async () => {
+
+    const email =
+        document.getElementById("emailRecuperacao").value.trim();
+
+    if (!email) {
+        mensagem("Informe seu e-mail.");
+        return;
+    }
+
+    try {
+        const { error } =
+            await supabaseClient.auth.resetPasswordForEmail(email, {
+                redirectTo: URL_APLICATIVO
+            });
+
+        if (error) throw error;
+
+        mensagem("Solicitação enviada. Verifique seu e-mail.");
+
+    } catch (error) {
+        mensagem("Erro: " + error.message);
+    }
+};
+
+// SALVAR NOVA SENHA
+
+document.getElementById("btnSalvarSenha").onclick = async () => {
+
+    const senha = document.getElementById("novaSenha").value;
+    const confirmar =
+        document.getElementById("confirmarNovaSenha").value;
+
+    if (senha.length < 6) {
+        mensagem("A senha precisa ter pelo menos 6 caracteres.");
+        return;
+    }
+
+    if (senha !== confirmar) {
+        mensagem("As senhas não são iguais.");
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient.auth.updateUser({
+            password: senha
+        });
+
+        if (error) throw error;
+
+        mensagem("Senha alterada com sucesso!");
+        mostrarTela("telaLogin");
+
+    } catch (error) {
+        mensagem("Erro ao alterar senha: " + error.message);
+    }
+};
+
+// SAIR
+
+document.getElementById("btnSair").onclick = async () => {
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        mensagem("Erro ao sair: " + error.message);
+        return;
+    }
+
+    mostrarTela("telaLogin");
+};
+
+// MANTER SESSÃO E IDENTIFICAR RECUPERAÇÃO
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    if (event === "PASSWORD_RECOVERY") {
+        mostrarTela("telaNovaSenha");
+        return;
+    }
+
+    if (session && event === "SIGNED_IN") {
+        mostrarPrincipal(session.user);
+    }
+
+    if (!session && event === "SIGNED_OUT") {
+        mostrarTela("telaLogin");
+    }
+});
+
+// VERIFICAR SESSÃO EXISTENTE
+
+async function iniciarAplicativo() {
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+        mensagem("Não foi possível verificar sua sessão.");
+        return;
+    }
+
+    if (data.session) {
+        mostrarPrincipal(data.session.user);
+    } else {
+        mostrarTela("telaLogin");
+    }
 }
+
+iniciarAplicativo();
 
 </script>
 
