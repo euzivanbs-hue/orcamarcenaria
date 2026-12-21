@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -45,6 +44,13 @@ td{color:#eee}
 a{color:var(--gold)}
 footer{text-align:center;color:#777;padding:25px;font-size:12px}
 @media(max-width:600px){header{padding:14px}.container{margin:18px auto}.card,.panel{padding:15px}.logo{font-size:20px}}
+
+.item-row{display:grid;grid-template-columns:1.1fr 1.5fr 1.5fr .65fr .65fr .8fr .8fr 34px;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid #393939}
+.item-row label{font-size:12px}.item-row input,.item-row select{margin-bottom:4px;padding:9px;min-width:0}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.summary-box{background:#151515;border:1px solid #444;border-radius:8px;padding:14px}
+.summary-box strong{display:block;color:var(--gold);font-size:18px;margin-top:6px}
+@media(max-width:760px){.item-row{grid-template-columns:1fr 1fr}.item-row .wide{grid-column:span 2}}
 </style>
 </head>
 <body>
@@ -124,7 +130,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <h3>🪵 Materiais</h3>
         <p>Cadastre materiais, fornecedores e preços.</p>
       </div>
-      <div class="module" onclick="moduloFuturo('Orçamentos')">
+      <div class="module" onclick="abrirModulo('orcamentos')">
         <h3>📋 Orçamentos</h3>
         <p>Crie e gerencie seus orçamentos.</p>
       </div>
@@ -265,6 +271,47 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     </div>
   </section>
 
+
+  <section id="orcamentosSection" class="hidden">
+    <div class="top-actions" style="margin-bottom:16px"><button class="secondary" onclick="voltarPainel()">← Painel principal</button></div>
+    <div class="card">
+      <h2>Novo orçamento</h2><p>Custos e lucro são informações internas e não aparecem no documento do cliente.</p>
+      <div id="orcamentosMessage" class="message hidden"></div>
+      <form id="orcamentoForm">
+        <input type="hidden" id="orcamentoId">
+        <div class="grid">
+          <div><label>Cliente *</label><select id="orcamentoCliente" required><option value="">Selecione um cliente</option></select></div>
+          <div><label>Número do orçamento</label><input id="orcamentoNumero" placeholder="Gerado automaticamente se vazio"></div>
+          <div><label>Data</label><input id="orcamentoData" type="date" required></div>
+          <div><label>Validade</label><input id="orcamentoValidade" type="date"></div>
+          <div><label>Descrição do projeto</label><input id="orcamentoDescricao" placeholder="Ex.: Cozinha planejada"></div>
+          <div><label>Prazo de entrega</label><input id="orcamentoPrazo" placeholder="Ex.: 30 dias úteis"></div>
+        </div>
+        <h3>Itens do orçamento</h3><p class="muted">Informe o custo interno e o preço cobrado do cliente.</p>
+        <div id="orcamentoItens"></div>
+        <button type="button" class="secondary" onclick="adicionarItemOrcamento()">+ Adicionar item</button>
+        <div class="summary-grid" style="margin-top:18px">
+          <div class="summary-box"><span class="muted">Custo total interno</span><strong id="orcamentoCusto">R$ 0,00</strong></div>
+          <div class="summary-box"><span class="muted">Subtotal de venda</span><strong id="orcamentoSubtotal">R$ 0,00</strong></div>
+          <div class="summary-box"><label for="orcamentoDesconto">Desconto (R$)</label><input id="orcamentoDesconto" type="number" min="0" step="0.01" value="0"></div>
+          <div class="summary-box"><span class="muted">Lucro estimado</span><strong id="orcamentoLucro">R$ 0,00</strong></div>
+          <div class="summary-box"><span class="muted">Total para o cliente</span><strong id="orcamentoTotal">R$ 0,00</strong></div>
+          <div class="summary-box"><span class="muted">Margem estimada</span><strong id="orcamentoMargem">0%</strong></div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div><label>Condições de pagamento</label><textarea id="orcamentoPagamento" rows="2" placeholder="Ex.: 50% de entrada e saldo na entrega"></textarea></div>
+          <div><label>Observações</label><textarea id="orcamentoObservacoes" rows="2"></textarea></div>
+        </div>
+        <div class="form-actions"><button type="submit" id="orcamentoSaveButton">Salvar orçamento</button><button type="button" class="secondary" onclick="limparOrcamento()">Limpar</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>Orçamentos cadastrados</h2>
+      <input id="orcamentoBusca" placeholder="Pesquisar por cliente, número ou descrição..." oninput="filtrarOrcamentos()">
+      <div class="table-wrap"><table><thead><tr><th>Número</th><th>Cliente</th><th>Descrição</th><th>Data</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody id="orcamentosLista"><tr><td colspan="7">Carregando...</td></tr></tbody></table></div>
+    </div>
+  </section>
+
   <section id="futureSection" class="hidden">
     <div class="card">
       <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
@@ -302,7 +349,7 @@ function mostrarAuthMensagem(texto, tipo="error") {
   mostrarMensagem("authMessage", texto, tipo);
 }
 function esconderTelasInternas() {
-  ["mainSection","clientesSection","materiaisSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
+  ["mainSection","clientesSection","materiaisSection","orcamentosSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
 }
 function mostrarLogin() {
   $("authTitle").textContent = "Entrar no OrçaMarcenaria";
@@ -419,6 +466,9 @@ function abrirModulo(modulo) {
     $("materiaisSection").classList.remove("hidden");
     carregarMateriais();
     if (!$("materialData").value) $("materialData").value = dataLocalHoje();
+  } else if (modulo === "orcamentos") {
+    $("orcamentosSection").classList.remove("hidden");
+    prepararOrcamentos();
   }
 }
 function voltarPainel() {
@@ -641,6 +691,102 @@ async function excluirMaterial(id) {
   if (error) return mostrarMensagem("materiaisMessage","Erro ao excluir material: "+error.message,"error");
   mostrarMensagem("materiaisMessage","Material excluído com sucesso!");
   await carregarMateriais();
+}
+
+
+/* ORÇAMENTOS */
+let listaOrcamentos = [];
+function prepararOrcamentos(){ $("orcamentoData").value=$("orcamentoData").value||dataLocalHoje(); carregarDadosOrcamento(); }
+async function carregarDadosOrcamento(){
+ if(!usuarioAtual)return;
+ const [cr,mr,orr]=await Promise.all([
+  db.from("clientes").select("*").eq("user_id",usuarioAtual.id).order("nome"),
+  db.from("materiais").select("*").eq("user_id",usuarioAtual.id).order("nome"),
+  db.from("orcamentos").select("*").eq("user_id",usuarioAtual.id).order("created_at",{ascending:false})
+ ]);
+ const err=cr.error||mr.error||orr.error;
+ if(err)return mostrarMensagem("orcamentosMessage","Erro ao carregar dados: "+err.message,"error");
+ listaClientes=cr.data||[];listaMateriais=mr.data||[];listaOrcamentos=orr.data||[];
+ $("orcamentoCliente").innerHTML='<option value="">Selecione um cliente</option>'+listaClientes.map(c=>`<option value="${c.id}">${escaparHTML(c.nome)}</option>`).join("");
+ filtrarOrcamentos();if(!$("orcamentoItens").children.length)adicionarItemOrcamento();
+}
+function adicionarItemOrcamento(item={}){
+ const row=document.createElement("div");row.className="item-row";
+ const tipo=item.tipo||"material";
+ row.innerHTML=`
+ <div><label>Tipo</label><select class="item-tipo" onchange="tipoItemAlterado(this)"><option value="material" ${tipo==="material"?"selected":""}>Material</option><option value="servico" ${tipo==="servico"?"selected":""}>Serviço</option><option value="mao_de_obra" ${tipo==="mao_de_obra"?"selected":""}>Mão de obra</option></select></div>
+ <div class="wide"><label>Material cadastrado</label><select class="item-material" onchange="materialItemSelecionado(this)"><option value="">Selecione (opcional)</option>${listaMateriais.map(m=>`<option value="${m.id}" ${item.material_id===m.id?"selected":""}>${escaparHTML(m.nome)}</option>`).join("")}</select></div>
+ <div class="wide"><label>Descrição *</label><input class="item-descricao" value="${escaparHTML(item.descricao||"")}" placeholder="Descrição do item"></div>
+ <div><label>Unidade</label><input class="item-unidade" value="${escaparHTML(item.unidade||"")}" placeholder="un."></div>
+ <div><label>Quantidade</label><input class="item-quantidade" type="number" min="0.001" step="0.001" value="${item.quantidade??1}" oninput="atualizarTotaisOrcamento()"></div>
+ <div><label>Custo unit. (R$)</label><input class="item-custo" type="number" min="0" step="0.01" value="${item.custo_unitario??0}" oninput="atualizarTotaisOrcamento()"></div>
+ <div><label>Preço unit. (R$)</label><input class="item-preco" type="number" min="0" step="0.01" value="${item.valor_unitario??0}" oninput="atualizarTotaisOrcamento()"></div>
+ <div><button type="button" class="danger small" onclick="this.closest('.item-row').remove();atualizarTotaisOrcamento()">×</button></div>`;
+ $("orcamentoItens").appendChild(row);atualizarTotaisOrcamento();
+}
+function tipoItemAlterado(s){if(s.value!=="material")s.closest(".item-row").querySelector(".item-material").value="";}
+function materialItemSelecionado(s){
+ const m=listaMateriais.find(x=>x.id===s.value);if(!m)return;const r=s.closest(".item-row");
+ r.querySelector(".item-descricao").value=m.nome;r.querySelector(".item-unidade").value=m.unidade||"";
+ r.querySelector(".item-custo").value=Number(m.preco||0).toFixed(2);atualizarTotaisOrcamento();
+}
+function lerItensOrcamento(){return [...$("orcamentoItens").querySelectorAll(".item-row")].map(r=>{
+ const q=Number(r.querySelector(".item-quantidade").value||0),c=Number(r.querySelector(".item-custo").value||0),p=Number(r.querySelector(".item-preco").value||0);
+ return {tipo:r.querySelector(".item-tipo").value,material_id:r.querySelector(".item-material").value||null,descricao:r.querySelector(".item-descricao").value.trim(),unidade:r.querySelector(".item-unidade").value.trim(),quantidade:q,custo_unitario:c,valor_unitario:p,valor_total:q*p,_custo_total:q*c};
+});}
+function atualizarTotaisOrcamento(){
+ if(!$("orcamentoItens"))return;const a=lerItensOrcamento(),c=a.reduce((s,i)=>s+i._custo_total,0),sub=a.reduce((s,i)=>s+i.valor_total,0),d=Math.max(0,Number($("orcamentoDesconto").value||0)),t=Math.max(0,sub-d),l=t-c;
+ $("orcamentoCusto").textContent=formatarMoeda(c);$("orcamentoSubtotal").textContent=formatarMoeda(sub);$("orcamentoLucro").textContent=formatarMoeda(l);$("orcamentoTotal").textContent=formatarMoeda(t);
+ $("orcamentoMargem").textContent=(t>0?l/t*100:0).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+}
+$("orcamentoDesconto").addEventListener("input",atualizarTotaisOrcamento);
+$("orcamentoForm").addEventListener("submit",salvarOrcamento);
+function limparOrcamento(){
+ $("orcamentoForm").reset();$("orcamentoId").value="";$("orcamentoData").value=dataLocalHoje();$("orcamentoItens").innerHTML="";
+ $("orcamentoSaveButton").textContent="Salvar orçamento";adicionarItemOrcamento();esconderMensagem("orcamentosMessage");
+}
+async function salvarOrcamento(e){
+ e.preventDefault();if(!usuarioAtual)return;
+ const cliente=listaClientes.find(c=>c.id===$("orcamentoCliente").value);if(!cliente)return mostrarMensagem("orcamentosMessage","Selecione um cliente cadastrado.","error");
+ const itens=lerItensOrcamento();if(!itens.length||itens.some(i=>!i.descricao||i.quantidade<=0||i.custo_unitario<0||i.valor_unitario<0))return mostrarMensagem("orcamentosMessage","Confira os itens: descrição obrigatória, quantidade maior que zero e valores válidos.","error");
+ const sub=itens.reduce((s,i)=>s+i.valor_total,0),desconto=Math.max(0,Number($("orcamentoDesconto").value||0));
+ if(desconto>sub)return mostrarMensagem("orcamentosMessage","O desconto não pode ser maior que o subtotal.","error");
+ const reg={user_id:usuarioAtual.id,cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado].filter(Boolean).join(", "),numero_orcamento:$("orcamentoNumero").value.trim()||("ORC-"+Date.now().toString().slice(-8)),descricao:$("orcamentoDescricao").value.trim(),data_orcamento:$("orcamentoData").value||dataLocalHoje(),validade:$("orcamentoValidade").value||null,subtotal:sub,desconto,valor_total:sub-desconto,condicoes_pagamento:$("orcamentoPagamento").value.trim(),prazo_entrega:$("orcamentoPrazo").value.trim(),observacoes:$("orcamentoObservacoes").value.trim()};
+ const id=$("orcamentoId").value;let saved=id?await db.from("orcamentos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id).select().single():await db.from("orcamentos").insert(reg).select().single();
+ if(saved.error)return mostrarMensagem("orcamentosMessage","Erro ao salvar orçamento: "+saved.error.message,"error");
+ if(id){const del=await db.from("itens_orcamento").delete().eq("orcamento_id",id).eq("user_id",usuarioAtual.id);if(del.error)return mostrarMensagem("orcamentosMessage","Orçamento salvo, mas houve erro ao atualizar itens: "+del.error.message,"error");}
+ const rows=itens.map(({_custo_total,...i})=>({...i,user_id:usuarioAtual.id,orcamento_id:saved.data.id}));
+ const ins=await db.from("itens_orcamento").insert(rows);if(ins.error)return mostrarMensagem("orcamentosMessage","Orçamento salvo, mas houve erro nos itens: "+ins.error.message,"error");
+ limparOrcamento();mostrarMensagem("orcamentosMessage",id?"Orçamento atualizado com sucesso!":"Orçamento cadastrado com sucesso!");await carregarDadosOrcamento();
+}
+function filtrarOrcamentos(){
+ const b=($("orcamentoBusca")?.value||"").toLowerCase().trim(),a=listaOrcamentos.filter(o=>[o.numero_orcamento,o.cliente_nome,o.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
+ $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td><button class="small" onclick="editarOrcamento('${o.id}')">Editar</button><button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
+}
+async function editarOrcamento(id){
+ const o=listaOrcamentos.find(x=>x.id===id);if(!o)return;
+ const {data,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",id).eq("user_id",usuarioAtual.id);
+ if(error)return mostrarMensagem("orcamentosMessage","Erro ao carregar itens: "+error.message,"error");
+ $("orcamentoId").value=o.id;$("orcamentoCliente").value=o.cliente_id||"";$("orcamentoNumero").value=o.numero_orcamento||"";
+ $("orcamentoData").value=o.data_orcamento||dataLocalHoje();$("orcamentoValidade").value=o.validade||"";$("orcamentoDescricao").value=o.descricao||"";
+ $("orcamentoPrazo").value=o.prazo_entrega||"";$("orcamentoDesconto").value=o.desconto||0;$("orcamentoPagamento").value=o.condicoes_pagamento||"";$("orcamentoObservacoes").value=o.observacoes||"";
+ $("orcamentoItens").innerHTML="";(data||[]).forEach(i=>adicionarItemOrcamento(i));if(!(data||[]).length)adicionarItemOrcamento();
+ $("orcamentoSaveButton").textContent="Atualizar orçamento";atualizarTotaisOrcamento();window.scrollTo({top:0,behavior:"smooth"});
+}
+async function excluirOrcamento(id){
+ if(!confirm("Deseja excluir este orçamento e todos os seus itens?"))return;
+ const {error}=await db.from("orcamentos").delete().eq("id",id).eq("user_id",usuarioAtual.id);
+ if(error)return mostrarMensagem("orcamentosMessage","Erro ao excluir: "+error.message,"error");
+ mostrarMensagem("orcamentosMessage","Orçamento excluído com sucesso!");await carregarDadosOrcamento();
+}
+async function pdfOrcamento(id){
+ const o=listaOrcamentos.find(x=>x.id===id);if(!o)return;
+ const {data,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",id).eq("user_id",usuarioAtual.id);
+ if(error)return mostrarMensagem("orcamentosMessage","Erro ao gerar documento: "+error.message,"error");
+ const rows=(data||[]).map(i=>`<tr><td>${escaparHTML(i.descricao)}</td><td>${escaparHTML(i.quantidade)}</td><td>${escaparHTML(i.unidade||"")}</td><td>${formatarMoeda(i.valor_unitario)}</td><td>${formatarMoeda(i.valor_total)}</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w)return mostrarMensagem("orcamentosMessage","Permita pop-ups para gerar o PDF.","error");
+ w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${escaparHTML(o.numero_orcamento)}</title><style>body{font-family:Arial;padding:32px;color:#222}h1{color:#8a6d16}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:9px;text-align:left}th{background:#eee}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:24px}</style></head><body><h1>OrçaMarcenaria</h1><h2>Orçamento ${escaparHTML(o.numero_orcamento||"")}</h2><p><b>Cliente:</b> ${escaparHTML(o.cliente_nome)}</p><p><b>Descrição:</b> ${escaparHTML(o.descricao||"-")}</p><p><b>Data:</b> ${escaparHTML(o.data_orcamento||"-")} &nbsp; <b>Validade:</b> ${escaparHTML(o.validade||"-")}</p><table><thead><tr><th>Descrição</th><th>Qtd.</th><th>Un.</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${formatarMoeda(o.valor_total)}</p><p><b>Pagamento:</b> ${escaparHTML(o.condicoes_pagamento||"-")}</p><p><b>Prazo:</b> ${escaparHTML(o.prazo_entrega||"-")}</p><p><b>Observações:</b> ${escaparHTML(o.observacoes||"-")}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+ w.document.close();
 }
 
 /* INICIALIZAÇÃO E SESSÃO */
