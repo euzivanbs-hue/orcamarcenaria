@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+const SUPABASE_URL = "https://hzszfjjqdvqscqlzagzf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrçaMarcenaria</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #171717;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #242424;
+  padding: 24px;
+  border-bottom: 3px solid #a47743;
+}
+
+header h1 {
+  margin: 0;
+  color: #d2a36c;
+}
+
+header p {
+  color: #bbb;
+  margin-bottom: 0;
+}
+
+main {
+  max-width: 480px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+.card {
+  background: #292929;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #444;
+}
+
+h2 {
+  color: #d2a36c;
+  text-align: center;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: #181818;
+  color: white;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 15px;
+  background: #a47743;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  margin-top: 30px;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>OrçaMarcenaria</h1>
+  <p>Gestão inteligente para sua marcenaria</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Bem-vindo!</h2>
+    <p>Entre na sua conta para começar.</p>
+
+    <input type="email" placeholder="Seu e-mail">
+
+    <input type="password" placeholder="Sua senha">
+
+    <button>Entrar</button>
+
+    <p style="text-align:center">
+      Ainda não tem conta?
+    </p>
+
+<button onclick="mostrarCadastro()">Criar minha conta</button>
+
+<div id="cadastro" style="display:none">
+  <h2>Nova conta</h2>
+  <input type="text" placeholder="Seu nome">
+  <input type="email" placeholder="Seu e-mail">
+  <input type="password" placeholder="Crie uma senha">
+ 
+  <button onclick="cadastrar()">
+    Cadastrar
+
+  </button>
+</div>  </section>
+
+  <footer>
+    OrçaMarcenaria © 2026
+  </footer>
+</main>
+<script>
+function mostrarCadastro() {
+  document.getElementById("cadastro").style.display = "block";
+}
+async function cadastrar() {
+  const nome = document.querySelector(
+    '#cadastro input[type="text"]'
+  ).value;
+
+  const email = document.querySelector(
+    '#cadastro input[type="email"]'
+  ).value;
+
+  const senha = document.querySelector(
+    '#cadastro input[type="password"]'
+  ).value;
+
+  if (!nome || !email || !senha) {
+    alert("Preencha todos os campos.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: senha,
+    options: {
+      data: {
+        nome: nome
+      }
+    }
+  });
+
+  if (error) {
+    alert("Erro no cadastro: " + error.message);
+    return;
+  }
+
+  alert("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
+}
+</script>
+</body>
+</html>
