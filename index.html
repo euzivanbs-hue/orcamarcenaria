@@ -136,7 +136,8 @@ footer {
 function mostrarCadastro() {
   document.getElementById("cadastro").style.display = "block";
 }
-async function cadastrar() async function cadastrar() {
+
+async function cadastrar() {
   const nome = document.querySelector(
     '#cadastro input[type="text"]'
   ).value.trim();
@@ -145,13 +146,8 @@ async function cadastrar() async function cadastrar() {
     '#cadastro input[type="email"]'
   ).value.trim();
 
-  const senha = document.getElementById(
-    "senhaCadastro"
-  ).value;
-
-  const confirmarSenha = document.getElementById(
-    "confirmarSenha"
-  ).value;
+  const senha = document.getElementById("senhaCadastro").value;
+  const confirmarSenha = document.getElementById("confirmarSenha").value;
 
   if (!nome || !email || !senha || !confirmarSenha) {
     alert("Preencha todos os campos.");
@@ -164,17 +160,15 @@ async function cadastrar() async function cadastrar() {
   }
 
   if (senha !== confirmarSenha) {
-    alert("As senhas não são iguais. Confira novamente.");
+    alert("As senhas não são iguais.");
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.signUp({
+  const { error } = await supabaseClient.auth.signUp({
     email: email,
     password: senha,
     options: {
-      data: {
-        nome: nome
-      }
+      data: { nome: nome }
     }
   });
 
@@ -183,25 +177,7 @@ async function cadastrar() async function cadastrar() {
     return;
   }
 
-  alert("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
-}
-
-  const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: senha,
-    options: {
-      data: {
-        nome: nome
-      }
-    }
-  });
-
-  if (error) {
-    alert("Erro no cadastro: " + error.message);
-    return;
-  }
-
-  alert("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
+  alert("Cadastro realizado! Verifique seu e-mail.");
 }
 </script>
 </body>
