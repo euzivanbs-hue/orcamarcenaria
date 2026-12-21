@@ -115,7 +115,32 @@ footer {
     </p>
 
 <button onclick="mostrarCadastro()">Criar minha conta</button>
+async function reenviarConfirmacao() {
+  const email = document.querySelector(
+    '#cadastro input[type="email"]'
+  ).value.trim();
 
+  if (!email) {
+    alert("Informe seu e-mail.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.resend({
+    type: "signup",
+    email: email,
+    options: {
+      emailRedirectTo:
+        "https://euzivanbs-hue.github.io/orcamarcenaria/"
+    }
+  });
+
+  if (error) {
+    alert("Erro: " + error.message);
+    return;
+  }
+
+  alert("Novo e-mail de confirmação enviado!");
+}
 <div id="cadastro" style="display:none">
   <h2>Nova conta</h2>
   <input type="text" placeholder="Seu nome">
@@ -126,6 +151,9 @@ footer {
     Cadastrar
 
   </button>
+    <button onclick="reenviarConfirmacao()">
+  Reenviar e-mail de confirmação
+</button>
 </div>  </section>
 
   <footer>
