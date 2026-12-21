@@ -1,15 +1,6 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-const SUPABASE_URL = "https://hzszfjjqdvqscqlzagzf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-</script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -81,6 +72,11 @@ button {
   border-radius: 6px;
   font-size: 16px;
   font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #bd925c;
 }
 
 footer {
@@ -89,6 +85,11 @@ footer {
   margin-top: 30px;
   font-size: 12px;
 }
+
+#cadastro {
+  margin-top: 25px;
+}
+
 </style>
 </head>
 
@@ -101,81 +102,127 @@ footer {
 
 <main>
   <section class="card">
+
     <h2>Bem-vindo!</h2>
     <p>Entre na sua conta para começar.</p>
 
-    <input type="email" placeholder="Seu e-mail">
+    <input
+      type="email"
+      id="emailLogin"
+      placeholder="Seu e-mail"
+    >
 
-    <input type="password" placeholder="Sua senha">
+    <input
+      type="password"
+      id="senhaLogin"
+      placeholder="Sua senha"
+    >
 
-    <button>Entrar</button>
+    <button type="button">
+      Entrar
+    </button>
 
     <p style="text-align:center">
       Ainda não tem conta?
     </p>
 
-<button onclick="mostrarCadastro()">Criar minha conta</button>
-async function reenviarConfirmacao() {
-  const email = document.querySelector(
-    '#cadastro input[type="email"]'
-  ).value.trim();
+    <button
+      type="button"
+      onclick="mostrarCadastro()"
+    >
+      Criar minha conta
+    </button>
 
-  if (!email) {
-    alert("Informe seu e-mail.");
-    return;
-  }
+    <div id="cadastro" style="display:none">
 
-  const { error } = await supabaseClient.auth.resend({
-    type: "signup",
-    email: email,
-    options: {
-      emailRedirectTo:
-        "https://euzivanbs-hue.github.io/orcamarcenaria/"
-    }
-  });
+      <h2>Nova conta</h2>
 
-  if (error) {
-    alert("Erro: " + error.message);
-    return;
-  }
+      <input
+        type="text"
+        id="nomeCadastro"
+        placeholder="Seu nome"
+      >
 
-  alert("Novo e-mail de confirmação enviado!");
-}
-<div id="cadastro" style="display:none">
-  <h2>Nova conta</h2>
-  <input type="text" placeholder="Seu nome">
-  <input type="email" placeholder="Seu e-mail">
- <input type="password" id="senhaCadastro" placeholder="Crie uma senha">
-  <input type="password" id="confirmarSenha" placeholder="Confirme sua senha">
-   <button onclick="cadastrar()">
-    Cadastrar
+      <input
+        type="email"
+        id="emailCadastro"
+        placeholder="Seu e-mail"
+      >
 
-  </button>
-    <button onclick="reenviarConfirmacao()">
-  Reenviar e-mail de confirmação
-</button>
-</div>  </section>
+      <input
+        type="password"
+        id="senhaCadastro"
+        placeholder="Crie uma senha"
+      >
+
+      <input
+        type="password"
+        id="confirmarSenha"
+        placeholder="Confirme sua senha"
+      >
+
+      <button
+        type="button"
+        onclick="cadastrar()"
+      >
+        Cadastrar
+      </button>
+
+      <button
+        type="button"
+        onclick="reenviarConfirmacao()"
+      >
+        Reenviar e-mail de confirmação
+      </button>
+
+    </div>
+
+  </section>
 
   <footer>
     OrçaMarcenaria © 2026
   </footer>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+
+const SUPABASE_URL =
+  "https://hzszfjjqdvqscqlzagzf.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const URL_APLICATIVO =
+  "https://euzivanbs-hue.github.io/orcamarcenaria/";
+
 function mostrarCadastro() {
   document.getElementById("cadastro").style.display = "block";
 }
 
 async function cadastrar() {
-  const nome = document.querySelector(
-    '#cadastro input[type="text"]'
+
+  const nome = document.getElementById(
+    "nomeCadastro"
   ).value.trim();
 
-  const email = document.querySelector(
-    '#cadastro input[type="email"]'
+  const email = document.getElementById(
+    "emailCadastro"
   ).value.trim();
 
-  const senha = document.getElementById("senhaCadastro").value;
-  const confirmarSenha = document.getElementById("confirmarSenha").value;
+  const senha = document.getElementById(
+    "senhaCadastro"
+  ).value;
+
+  const confirmarSenha = document.getElementById(
+    "confirmarSenha"
+  ).value;
 
   if (!nome || !email || !senha || !confirmarSenha) {
     alert("Preencha todos os campos.");
@@ -188,17 +235,19 @@ async function cadastrar() {
   }
 
   if (senha !== confirmarSenha) {
-    alert("As senhas não são iguais.");
+    alert("As senhas não são iguais. Confira novamente.");
     return;
   }
 
   const { error } = await supabaseClient.auth.signUp({
     email: email,
     password: senha,
-   options: {
-  emailRedirectTo: "https://euzivanbs-hue.github.io/orcamarcenaria/",
-  data: { nome: nome }
-}
+    options: {
+      emailRedirectTo: URL_APLICATIVO,
+      data: {
+        nome: nome
+      }
+    }
   });
 
   if (error) {
@@ -206,8 +255,41 @@ async function cadastrar() {
     return;
   }
 
-  alert("Cadastro realizado! Verifique seu e-mail.");
+  alert(
+    "Cadastro realizado! Verifique seu e-mail para confirmar a conta."
+  );
 }
+
+async function reenviarConfirmacao() {
+
+  const email = document.getElementById(
+    "emailCadastro"
+  ).value.trim();
+
+  if (!email) {
+    alert("Informe seu e-mail.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.resend({
+    type: "signup",
+    email: email,
+    options: {
+      emailRedirectTo: URL_APLICATIVO
+    }
+  });
+
+  if (error) {
+    alert("Erro ao reenviar: " + error.message);
+    return;
+  }
+
+  alert(
+    "Novo e-mail de confirmação enviado! Verifique sua caixa de entrada."
+  );
+}
+
 </script>
+
 </body>
 </html>
