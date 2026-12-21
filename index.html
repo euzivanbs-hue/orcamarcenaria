@@ -5,13 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrçaMarcenaria</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -27,86 +24,78 @@ header {
     text-align: center;
 }
 
-header h1 {
-    color: #d6b45e;
-    margin: 0;
-}
-
-header p {
-    color: #aaa;
-    margin-bottom: 0;
-}
+header h1 { color: #d6b45e; margin: 0; }
+header p { color: #aaa; margin-bottom: 0; }
 
 .container {
-    width: 92%;
-    max-width: 850px;
-    margin: 35px auto;
+    width: 94%;
+    max-width: 1000px;
+    margin: 30px auto;
 }
 
 .panel {
     background: #1d1d1d;
-    padding: 25px;
+    padding: 22px;
     border: 1px solid #393939;
     border-radius: 10px;
     margin-bottom: 20px;
 }
 
-h2 {
-    color: #d6b45e;
-    margin-top: 0;
-}
+h2, h3 { color: #d6b45e; }
 
-input {
+input, textarea {
     display: block;
     width: 100%;
-    padding: 13px;
-    margin: 12px 0;
+    padding: 12px;
+    margin: 10px 0;
     background: #292929;
     color: white;
     border: 1px solid #555;
     border-radius: 5px;
-    font-size: 16px;
+    font-size: 15px;
 }
 
+textarea { min-height: 80px; resize: vertical; }
+
 button {
-    width: 100%;
-    padding: 13px;
-    margin-top: 10px;
+    padding: 12px 16px;
+    margin: 5px 3px 5px 0;
     background: #c5a253;
     color: #111;
     border: none;
     border-radius: 5px;
     font-weight: bold;
-    font-size: 15px;
     cursor: pointer;
 }
 
-button:hover {
-    background: #e0c477;
-}
+button:hover { background: #e0c477; }
+button:disabled { opacity: .5; cursor: wait; }
 
-button.secundario {
+.secundario {
     background: #333;
     color: #eee;
     border: 1px solid #777;
+}
+
+.perigo {
+    background: #8e3030;
+    color: white;
 }
 
 .link {
     display: block;
     color: #d6b45e;
     text-align: center;
-    margin-top: 18px;
+    margin-top: 16px;
     cursor: pointer;
     text-decoration: underline;
 }
 
-.hidden {
-    display: none !important;
-}
+.hidden { display: none !important; }
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 15px;
 }
 
@@ -114,25 +103,43 @@ button.secundario {
     background: #292929;
     border: 1px solid #8e743c;
     border-radius: 8px;
-    padding: 22px;
+    padding: 20px;
     text-align: center;
 }
 
-.menu-card h3 {
-    color: #d6b45e;
-    margin-top: 0;
+.menu-card h3 { margin-top: 0; }
+.menu-card button { width: 100%; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 15px;
 }
 
-.menu-card p {
-    color: #bbb;
-    font-size: 14px;
+.campo label {
+    display: block;
+    color: #ccc;
+    font-size: 13px;
+    margin-top: 8px;
 }
+
+.cliente {
+    background: #292929;
+    border: 1px solid #555;
+    border-radius: 7px;
+    padding: 15px;
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+}
+
+.cliente strong { color: #d6b45e; }
+.acoes { margin-top: 10px; }
 
 #mensagem {
-    margin-top: 15px;
+    margin: 15px 0;
     text-align: center;
-    line-height: 1.5;
     color: #d6b45e;
+    line-height: 1.5;
 }
 
 footer {
@@ -153,132 +160,183 @@ footer {
 
 <div class="container">
 
-    <!-- LOGIN -->
     <section id="telaLogin" class="panel">
         <h2>Acessar minha conta</h2>
-
-        <input type="email" id="emailLogin"
-        placeholder="Seu e-mail">
-
-        <input type="password" id="senhaLogin"
-        placeholder="Sua senha">
-
+        <input type="email" id="emailLogin" placeholder="Seu e-mail">
+        <input type="password" id="senhaLogin" placeholder="Sua senha">
         <button id="btnEntrar">Entrar</button>
-
-        <span class="link" id="abrirCadastro">
-            Criar minha conta
-        </span>
-
-        <span class="link" id="abrirRecuperacao">
-            Esqueci minha senha
-        </span>
+        <span class="link" id="abrirCadastro">Criar minha conta</span>
+        <span class="link" id="abrirRecuperacao">Esqueci minha senha</span>
     </section>
 
-    <!-- CADASTRO -->
     <section id="telaCadastro" class="panel hidden">
         <h2>Criar minha conta</h2>
-
-        <input type="text" id="nomeCadastro"
-        placeholder="Nome completo">
-
-        <input type="email" id="emailCadastro"
-        placeholder="Seu e-mail">
-
-        <input type="password" id="senhaCadastro"
-        placeholder="Crie uma senha">
-
-        <input type="password" id="confirmarSenha"
-        placeholder="Confirme sua senha">
-
+        <input type="text" id="nomeCadastro" placeholder="Nome completo">
+        <input type="email" id="emailCadastro" placeholder="Seu e-mail">
+        <input type="password" id="senhaCadastro" placeholder="Crie uma senha">
+        <input type="password" id="confirmarSenha" placeholder="Confirme sua senha">
         <button id="btnCadastrar">Criar conta</button>
-
-        <span class="link" id="voltarLogin1">
-            Voltar ao login
-        </span>
+        <span class="link" id="voltarLogin1">Voltar ao login</span>
     </section>
 
-    <!-- RECUPERAÇÃO -->
     <section id="telaRecuperacao" class="panel hidden">
         <h2>Recuperar senha</h2>
-
-        <p>Informe seu e-mail para receber as instruções de recuperação.</p>
-
-        <input type="email" id="emailRecuperacao"
-        placeholder="Seu e-mail">
-
+        <p>Informe seu e-mail para receber as instruções.</p>
+        <input type="email" id="emailRecuperacao" placeholder="Seu e-mail">
         <button id="btnRecuperar">Enviar recuperação</button>
-
-        <span class="link" id="voltarLogin2">
-            Voltar ao login
-        </span>
+        <span class="link" id="voltarLogin2">Voltar ao login</span>
     </section>
 
-    <!-- NOVA SENHA -->
     <section id="telaNovaSenha" class="panel hidden">
         <h2>Criar nova senha</h2>
-
-        <input type="password" id="novaSenha"
-        placeholder="Nova senha">
-
-        <input type="password" id="confirmarNovaSenha"
-        placeholder="Confirme a nova senha">
-
+        <input type="password" id="novaSenha" placeholder="Nova senha">
+        <input type="password" id="confirmarNovaSenha" placeholder="Confirme a nova senha">
         <button id="btnSalvarSenha">Salvar nova senha</button>
     </section>
 
-    <!-- PAINEL PRINCIPAL -->
     <section id="telaPrincipal" class="hidden">
-
         <div class="panel">
             <h2>Bem-vindo ao OrçaMarcenaria!</h2>
             <p id="nomeUsuario"></p>
-            <p>Seu ambiente de gestão está pronto para começar.</p>
-            <button id="btnSair" class="secundario">
-                Sair da conta
-            </button>
+            <button id="btnSair" class="secundario">Sair da conta</button>
         </div>
 
         <div class="grid">
-
             <div class="menu-card">
                 <h3>Clientes</h3>
                 <p>Cadastro e gerenciamento de clientes.</p>
+                <button id="abrirClientes">Acessar clientes</button>
             </div>
 
             <div class="menu-card">
                 <h3>Materiais</h3>
                 <p>Cadastro de materiais e categorias.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
 
             <div class="menu-card">
                 <h3>Orçamentos</h3>
                 <p>Criação e controle de orçamentos.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
 
             <div class="menu-card">
                 <h3>Projetos</h3>
-                <p>Organização dos projetos da marcenaria.</p>
+                <p>Organização dos projetos.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
 
             <div class="menu-card">
                 <h3>Recibos</h3>
-                <p>Emissão de recibos de pagamento.</p>
+                <p>Emissão de recibos.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
 
             <div class="menu-card">
                 <h3>Contratos</h3>
                 <p>Contratos de prestação de serviços.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
 
             <div class="menu-card">
                 <h3>Minha marcenaria</h3>
                 <p>Dados e informações da empresa.</p>
+                <button disabled>Em desenvolvimento</button>
             </div>
-
         </div>
     </section>
 
-    <div id="mensagem"></div>
+    <section id="telaClientes" class="hidden">
+
+        <div class="panel">
+            <h2>Cadastro de clientes</h2>
+            <p>Cadastre e gerencie os clientes da sua marcenaria.</p>
+
+            <form id="formCliente">
+                <div class="form-grid">
+
+                    <div class="campo">
+                        <label for="clienteNome">Nome completo *</label>
+                        <input id="clienteNome" required maxlength="150">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteDocumento">CPF ou CNPJ</label>
+                        <input id="clienteDocumento" maxlength="30">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteTelefone">Telefone / WhatsApp</label>
+                        <input id="clienteTelefone" maxlength="30">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteEmail">E-mail</label>
+                        <input id="clienteEmail" type="email" maxlength="150">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteCep">CEP</label>
+                        <input id="clienteCep" maxlength="15">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteLogradouro">Rua / Avenida</label>
+                        <input id="clienteLogradouro" maxlength="180">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteNumero">Número</label>
+                        <input id="clienteNumero" maxlength="30">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteComplemento">Complemento</label>
+                        <input id="clienteComplemento" maxlength="100">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteBairro">Bairro</label>
+                        <input id="clienteBairro" maxlength="100">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteCidade">Cidade</label>
+                        <input id="clienteCidade" maxlength="100">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clienteEstado">Estado (UF)</label>
+                        <input id="clienteEstado" maxlength="2">
+                    </div>
+
+                </div>
+
+                <label for="clienteObservacoes">Observações</label>
+                <textarea id="clienteObservacoes" maxlength="2000"></textarea>
+
+                <button type="submit" id="btnSalvarCliente">Salvar cliente</button>
+                <button type="button" id="btnCancelarEdicao" class="secundario hidden">
+                    Cancelar edição
+                </button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Meus clientes</h2>
+            <input type="search" id="pesquisaClientes"
+            placeholder="Pesquisar por nome, documento ou telefone...">
+
+            <div id="listaClientes">
+                <p>Carregando clientes...</p>
+            </div>
+        </div>
+
+        <button id="voltarPainel" class="secundario">Voltar ao painel principal</button>
+
+    </section>
+
+    <div id="mensagem" role="status" aria-live="polite"></div>
 
 </div>
 
@@ -293,21 +351,30 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 "sb_publishable_SIWYbqEWAGcx3lke4Knhhg_jAX5wDh2";
 
+const URL_APLICATIVO =
+"https://euzivanbs-hue.github.io/orcamarcenaria/";
+
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
-
-const URL_APLICATIVO =
-"https://euzivanbs-hue.github.io/orcamarcenaria/";
 
 const telas = [
     "telaLogin",
     "telaCadastro",
     "telaRecuperacao",
     "telaNovaSenha",
-    "telaPrincipal"
+    "telaPrincipal",
+    "telaClientes"
 ];
+
+let usuarioAtual = null;
+let clienteEditando = null;
+let clientesCache = [];
+
+function mensagem(texto) {
+    document.getElementById("mensagem").textContent = texto;
+}
 
 function mostrarTela(id) {
     telas.forEach(tela => {
@@ -315,45 +382,62 @@ function mostrarTela(id) {
     });
 
     document.getElementById(id).classList.remove("hidden");
-    document.getElementById("mensagem").textContent = "";
-}
-
-function mensagem(texto) {
-    document.getElementById("mensagem").textContent = texto;
+    mensagem("");
 }
 
 function mostrarPrincipal(usuario) {
-    mostrarTela("telaPrincipal");
+    usuarioAtual = usuario;
 
-    const nome =
-        usuario.user_metadata?.nome ||
-        usuario.email ||
-        "Usuário";
+    const nome = usuario.user_metadata?.nome || usuario.email || "Usuário";
 
     document.getElementById("nomeUsuario").textContent =
         "Olá, " + nome;
+
+    mostrarTela("telaPrincipal");
+}
+
+function limparFormularioCliente() {
+    document.getElementById("formCliente").reset();
+    clienteEditando = null;
+
+    document.getElementById("btnSalvarCliente").textContent =
+        "Salvar cliente";
+
+    document.getElementById("btnCancelarEdicao").classList.add("hidden");
+}
+
+function valor(id) {
+    return document.getElementById(id).value.trim();
 }
 
 // NAVEGAÇÃO
 
-document.getElementById("abrirCadastro").onclick = () =>
-    mostrarTela("telaCadastro");
+document.getElementById("abrirCadastro").onclick =
+    () => mostrarTela("telaCadastro");
 
-document.getElementById("abrirRecuperacao").onclick = () =>
-    mostrarTela("telaRecuperacao");
+document.getElementById("abrirRecuperacao").onclick =
+    () => mostrarTela("telaRecuperacao");
 
-document.getElementById("voltarLogin1").onclick = () =>
-    mostrarTela("telaLogin");
+document.getElementById("voltarLogin1").onclick =
+    () => mostrarTela("telaLogin");
 
-document.getElementById("voltarLogin2").onclick = () =>
-    mostrarTela("telaLogin");
+document.getElementById("voltarLogin2").onclick =
+    () => mostrarTela("telaLogin");
 
-// CADASTRO
+document.getElementById("abrirClientes").onclick = async () => {
+    limparFormularioCliente();
+    mostrarTela("telaClientes");
+    await carregarClientes();
+};
+
+document.getElementById("voltarPainel").onclick =
+    () => mostrarTela("telaPrincipal");
+
+// CADASTRO DE CONTA
 
 document.getElementById("btnCadastrar").onclick = async () => {
-
-    const nome = document.getElementById("nomeCadastro").value.trim();
-    const email = document.getElementById("emailCadastro").value.trim();
+    const nome = valor("nomeCadastro");
+    const email = valor("emailCadastro");
     const senha = document.getElementById("senhaCadastro").value;
     const confirmar = document.getElementById("confirmarSenha").value;
 
@@ -374,7 +458,6 @@ document.getElementById("btnCadastrar").onclick = async () => {
 
     const botao = document.getElementById("btnCadastrar");
     botao.disabled = true;
-    botao.textContent = "Cadastrando...";
 
     try {
         const { data, error } = await supabaseClient.auth.signUp({
@@ -382,37 +465,30 @@ document.getElementById("btnCadastrar").onclick = async () => {
             password: senha,
             options: {
                 emailRedirectTo: URL_APLICATIVO,
-                data: {
-                    nome: nome
-                }
+                data: { nome }
             }
         });
 
         if (error) throw error;
 
         if (data.session) {
-            mensagem("Cadastro realizado com sucesso!");
             mostrarPrincipal(data.user);
         } else {
-            mensagem(
-                "Cadastro realizado! Verifique seu e-mail para confirmar a conta."
-            );
             mostrarTela("telaLogin");
+            mensagem("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
         }
 
     } catch (error) {
         mensagem("Erro no cadastro: " + error.message);
     } finally {
         botao.disabled = false;
-        botao.textContent = "Criar conta";
     }
 };
 
 // LOGIN
 
 document.getElementById("btnEntrar").onclick = async () => {
-
-    const email = document.getElementById("emailLogin").value.trim();
+    const email = valor("emailLogin");
     const senha = document.getElementById("senhaLogin").value;
 
     if (!email || !senha) {
@@ -446,9 +522,7 @@ document.getElementById("btnEntrar").onclick = async () => {
 // RECUPERAÇÃO DE SENHA
 
 document.getElementById("btnRecuperar").onclick = async () => {
-
-    const email =
-        document.getElementById("emailRecuperacao").value.trim();
+    const email = valor("emailRecuperacao");
 
     if (!email) {
         mensagem("Informe seu e-mail.");
@@ -470,13 +544,11 @@ document.getElementById("btnRecuperar").onclick = async () => {
     }
 };
 
-// SALVAR NOVA SENHA
+// ALTERAÇÃO DE SENHA
 
 document.getElementById("btnSalvarSenha").onclick = async () => {
-
     const senha = document.getElementById("novaSenha").value;
-    const confirmar =
-        document.getElementById("confirmarNovaSenha").value;
+    const confirmar = document.getElementById("confirmarNovaSenha").value;
 
     if (senha.length < 6) {
         mensagem("A senha precisa ter pelo menos 6 caracteres.");
@@ -506,7 +578,6 @@ document.getElementById("btnSalvarSenha").onclick = async () => {
 // SAIR
 
 document.getElementById("btnSair").onclick = async () => {
-
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
@@ -514,31 +585,286 @@ document.getElementById("btnSair").onclick = async () => {
         return;
     }
 
+    usuarioAtual = null;
+    clientesCache = [];
     mostrarTela("telaLogin");
 };
 
-// MANTER SESSÃO E IDENTIFICAR RECUPERAÇÃO
+// CAMPOS DOS CLIENTES
 
-supabaseClient.auth.onAuthStateChange((event, session) => {
+const camposCliente = [
+    ["clienteNome", "nome"],
+    ["clienteDocumento", "documento"],
+    ["clienteTelefone", "telefone"],
+    ["clienteEmail", "email"],
+    ["clienteCep", "cep"],
+    ["clienteLogradouro", "logradouro"],
+    ["clienteNumero", "numero"],
+    ["clienteComplemento", "complemento"],
+    ["clienteBairro", "bairro"],
+    ["clienteCidade", "cidade"],
+    ["clienteEstado", "estado"],
+    ["clienteObservacoes", "observacoes"]
+];
 
-    if (event === "PASSWORD_RECOVERY") {
+function obterDadosFormulario() {
+    const dados = {};
+
+    camposCliente.forEach(([id, coluna]) => {
+        dados[coluna] = valor(id);
+    });
+
+    return dados;
+}
+
+// SALVAR OU ATUALIZAR CLIENTE
+
+document.getElementById("formCliente").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+
+    if (!usuarioAtual) {
+        mensagem("Sua sessão expirou. Entre novamente.");
+        return;
+    }
+
+    const dados = obterDadosFormulario();
+
+    if (!dados.nome) {
+        mensagem("Informe o nome do cliente.");
+        return;
+    }
+
+    const botao = document.getElementById("btnSalvarCliente");
+    botao.disabled = true;
+    botao.textContent = "Salvando...";
+
+    try {
+        let resultado;
+
+        if (clienteEditando) {
+            resultado = await supabaseClient
+                .from("clientes")
+                .update(dados)
+                .eq("id", clienteEditando)
+                .eq("user_id", usuarioAtual.id)
+                .select();
+        } else {
+            dados.user_id = usuarioAtual.id;
+
+            resultado = await supabaseClient
+                .from("clientes")
+                .insert([dados])
+                .select();
+        }
+
+        if (resultado.error) throw resultado.error;
+
+        mensagem(
+            clienteEditando
+                ? "Cliente atualizado com sucesso!"
+                : "Cliente cadastrado com sucesso!"
+        );
+
+        limparFormularioCliente();
+        await carregarClientes();
+
+    } catch (error) {
+        mensagem("Erro ao salvar cliente: " + error.message);
+    } finally {
+        botao.disabled = false;
+        botao.textContent = clienteEditando
+            ? "Atualizar cliente"
+            : "Salvar cliente";
+    }
+});
+
+// CARREGAR CLIENTES
+
+async function carregarClientes() {
+    if (!usuarioAtual) return;
+
+    const lista = document.getElementById("listaClientes");
+    lista.textContent = "Carregando clientes...";
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("clientes")
+            .select("*")
+            .eq("user_id", usuarioAtual.id)
+            .order("nome", { ascending: true });
+
+        if (error) throw error;
+
+        clientesCache = data || [];
+        renderizarClientes();
+
+    } catch (error) {
+        lista.textContent = "Erro ao carregar clientes: " + error.message;
+    }
+}
+
+// MOSTRAR CLIENTES
+
+function renderizarClientes() {
+    const lista = document.getElementById("listaClientes");
+    const pesquisa = valor("pesquisaClientes").toLowerCase();
+
+    lista.replaceChildren();
+
+    const filtrados = clientesCache.filter(cliente => {
+        const texto = [
+            cliente.nome,
+            cliente.documento,
+            cliente.telefone
+        ].join(" ").toLowerCase();
+
+        return texto.includes(pesquisa);
+    });
+
+    if (filtrados.length === 0) {
+        const vazio = document.createElement("p");
+        vazio.textContent = clientesCache.length
+            ? "Nenhum cliente encontrado nessa pesquisa."
+            : "Você ainda não cadastrou clientes.";
+
+        lista.appendChild(vazio);
+        return;
+    }
+
+    filtrados.forEach(cliente => {
+        const cartao = document.createElement("div");
+        cartao.className = "cliente";
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = cliente.nome;
+        cartao.appendChild(titulo);
+
+        const detalhes = [
+            ["CPF/CNPJ", cliente.documento],
+            ["Telefone", cliente.telefone],
+            ["E-mail", cliente.email],
+            ["Endereço", [
+                cliente.logradouro,
+                cliente.numero,
+                cliente.complemento,
+                cliente.bairro,
+                cliente.cidade,
+                cliente.estado,
+                cliente.cep
+            ].filter(Boolean).join(", ")],
+            ["Observações", cliente.observacoes]
+        ];
+
+        detalhes.forEach(([rotulo, conteudo]) => {
+            if (!conteudo) return;
+
+            const linha = document.createElement("p");
+            linha.textContent = rotulo + ": " + conteudo;
+            cartao.appendChild(linha);
+        });
+
+        const acoes = document.createElement("div");
+        acoes.className = "acoes";
+
+        const editar = document.createElement("button");
+        editar.textContent = "Editar";
+        editar.onclick = () => editarCliente(cliente);
+
+        const excluir = document.createElement("button");
+        excluir.textContent = "Excluir";
+        excluir.className = "perigo";
+        excluir.onclick = () => excluirCliente(cliente);
+
+        acoes.append(editar, excluir);
+        cartao.appendChild(acoes);
+        lista.appendChild(cartao);
+    });
+}
+
+// PESQUISA
+
+document.getElementById("pesquisaClientes").addEventListener(
+    "input",
+    renderizarClientes
+);
+
+// EDITAR CLIENTE
+
+function editarCliente(cliente) {
+    clienteEditando = cliente.id;
+
+    camposCliente.forEach(([id, coluna]) => {
+        document.getElementById(id).value = cliente[coluna] || "";
+    });
+
+    document.getElementById("btnSalvarCliente").textContent =
+        "Atualizar cliente";
+
+    document.getElementById("btnCancelarEdicao").classList.remove("hidden");
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    mensagem("Editando: " + cliente.nome);
+}
+
+// CANCELAR EDIÇÃO
+
+document.getElementById("btnCancelarEdicao").onclick = () => {
+    limparFormularioCliente();
+    mensagem("Edição cancelada.");
+};
+
+// EXCLUIR CLIENTE
+
+async function excluirCliente(cliente) {
+    const confirmar = window.confirm(
+        "Deseja realmente excluir o cliente " + cliente.nome + "?"
+    );
+
+    if (!confirmar) return;
+
+    try {
+        const { error } = await supabaseClient
+            .from("clientes")
+            .delete()
+            .eq("id", cliente.id)
+            .eq("user_id", usuarioAtual.id);
+
+        if (error) throw error;
+
+        if (clienteEditando === cliente.id) {
+            limparFormularioCliente();
+        }
+
+        mensagem("Cliente excluído com sucesso!");
+        await carregarClientes();
+
+    } catch (error) {
+        mensagem("Erro ao excluir cliente: " + error.message);
+    }
+}
+
+// AUTENTICAÇÃO
+
+supabaseClient.auth.onAuthStateChange((evento, session) => {
+    if (evento === "PASSWORD_RECOVERY") {
         mostrarTela("telaNovaSenha");
         return;
     }
 
-    if (session && event === "SIGNED_IN") {
+    if (session && evento === "SIGNED_IN") {
         mostrarPrincipal(session.user);
     }
 
-    if (!session && event === "SIGNED_OUT") {
+    if (!session && evento === "SIGNED_OUT") {
+        usuarioAtual = null;
+        clientesCache = [];
         mostrarTela("telaLogin");
     }
 });
 
-// VERIFICAR SESSÃO EXISTENTE
+// INICIAR APLICATIVO
 
 async function iniciarAplicativo() {
-
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) {
