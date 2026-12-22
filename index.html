@@ -969,14 +969,225 @@ async function excluirOrcamento(id){
  if(error)return mostrarMensagem("orcamentosMessage","Erro ao excluir: "+error.message,"error");
  mostrarMensagem("orcamentosMessage","Orçamento excluído com sucesso!");await carregarDadosOrcamento();
 }
-async function pdfOrcamento(id){
- const o=listaOrcamentos.find(x=>x.id===id);if(!o)return;
- const {data,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",id).eq("user_id",usuarioAtual.id);
- if(error)return mostrarMensagem("orcamentosMessage","Erro ao gerar documento: "+error.message,"error");
- const rows=(data||[]).map(i=>`<tr><td>${escaparHTML(i.descricao)}</td><td>${escaparHTML(i.quantidade)}</td><td>${escaparHTML(i.unidade||"")}</td><td>${formatarMoeda(i.valor_unitario)}</td><td>${formatarMoeda(i.valor_total)}</td></tr>`).join("");
- const w=window.open("","_blank");if(!w)return mostrarMensagem("orcamentosMessage","Permita pop-ups para gerar o PDF.","error");
- w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${escaparHTML(o.numero_orcamento)}</title><style>body{font-family:Arial;padding:32px;color:#222}h1{color:#8a6d16}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:9px;text-align:left}th{background:#eee}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:24px}</style></head><body><h1>OrçaMarcenaria</h1><h2>Orçamento ${escaparHTML(o.numero_orcamento||"")}</h2><p><b>Cliente:</b> ${escaparHTML(o.cliente_nome)}</p><p><b>Descrição:</b> ${escaparHTML(o.descricao||"-")}</p><p><b>Data:</b> ${escaparHTML(o.data_orcamento||"-")} &nbsp; <b>Validade:</b> ${escaparHTML(o.validade||"-")}</p><table><thead><tr><th>Descrição</th><th>Qtd.</th><th>Un.</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${formatarMoeda(o.valor_total)}</p><p><b>Pagamento:</b> ${escaparHTML(o.condicoes_pagamento||"-")}</p><p><b>Prazo:</b> ${escaparHTML(o.prazo_entrega||"-")}</p><p><b>Observações:</b> ${escaparHTML(o.observacoes||"-")}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
- w.document.close();
+async function pdfOrcamento(id) {
+  const o = listaOrcamentos.find(x => x.id === id);
+  if (!o) return;
+
+  const { data: marcenaria } = await db
+    .from("minha_marcenaria")
+    .select("*")
+    .eq("user_id", usuarioAtual.id)
+    .maybeSingle();
+
+  const { data, error } = await db
+    .from("itens_orcamento")
+    .select("*")
+    .eq("orcamento_id", id)
+    .eq("user_id", usuarioAtual.id);
+
+  if (error) {
+    return mostrarMensagem(
+      "orcamentosMessage",
+      "Erro ao gerar documento: " + error.message,
+      "error"
+    );
+  }
+
+  const rows = (data || []).map(i => `
+    <tr>
+      <td>${escaparHTML(i.descricao)}</td>
+      <td>${escaparHTML(i.quantidade)}</td>
+      <td>${escaparHTML(i.unidade || "")}</td>
+      <td>${formatarMoeda(i.valor_unitario)}</td>
+      <td>${formatarMoeda(i.valor_total)}</td>
+    </tr>
+  `).join("");
+
+  const endereco = marcenaria
+    ? [
+        marcenaria.logradouro,
+        marcenaria.numero,
+        marcenaria.complemento,
+        marcenaria.bairro,
+        marcenaria.cidade,
+        marcenaria.estado,
+        marcenaria.cep
+      ].filter(Boolean).join(", ")
+    : "";
+
+  const contato = marcenaria
+    ? [
+        marcenaria.telefone,
+        marcenaria.whatsapp,
+        marcenaria.email
+      ].filter(Boolean).join(" | ")
+    : "";
+
+  let logo = "";
+
+  if (marcenaria?.logo_url) {
+    try {
+      const url = new URL(marcenaria.logo_url);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        logo = `<img src="${escaparHTML(url.href)}" class="logo">`;
+      }
+    } catch (e) {}
+  }
+
+  const cabecalho = marcenaria ? `
+    <div class="empresa">
+      ${logo}
+      <div>
+        <h1>${escaparHTML(marcenaria.nome_fantasia || "Minha Marcenaria")}</h1>
+        ${marcenaria.razao_social ? `<p>${escaparHTML(marcenaria.razao_social)}</p>` : ""}
+        ${marcenaria.documento ? `<p>CPF/CNPJ: ${escaparHTML(marcenaria.documento)}</p>` : ""}
+        ${contato ? `<p>${escaparHTML(contato)}</p>` : ""}
+        ${endereco ? `<p>${escaparHTML(endereco)}</p>` : ""}
+      </div>
+    </div>
+  ` : `<h1>OrçaMarcenaria</h1>`;
+
+  const pix = marcenaria?.chave_pix
+    ? `<p><b>Chave Pix:</b> ${escaparHTML(marcenaria.chave_pix)}</p>`
+    : "";
+
+  const w = window.open("", "_blank");
+
+  if (!w) {
+    return mostrarMensagem(
+      "orcamentosMessage",
+      "Permita pop-ups para gerar o PDF.",
+      "error"
+    );
+  }
+
+  w.document.write(`
+    <!doctype html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="utf-8">
+      <title>Orçamento ${escaparHTML(o.numero_orcamento || "")}</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 32px;
+          color: #222;
+        }
+
+        h1 {
+          color: #8a6d16;
+          margin-bottom: 8px;
+        }
+
+        h2 {
+          margin-top: 30px;
+        }
+
+        p {
+          margin: 7px 0;
+        }
+
+        .empresa {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          border-bottom: 2px solid #8a6d16;
+          padding-bottom: 20px;
+        }
+
+        .empresa p {
+          font-size: 13px;
+        }
+
+        .logo {
+          max-width: 120px;
+          max-height: 100px;
+          object-fit: contain;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 20px;
+        }
+
+        th, td {
+          border: 1px solid #ccc;
+          padding: 9px;
+          text-align: left;
+        }
+
+        th {
+          background: #eee;
+        }
+
+        .total {
+          text-align: right;
+          font-size: 20px;
+          font-weight: bold;
+          margin-top: 24px;
+        }
+
+        @media print {
+          body {
+            padding: 15px;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+      ${cabecalho}
+
+      <h2>Orçamento ${escaparHTML(o.numero_orcamento || "")}</h2>
+
+      <p><b>Cliente:</b> ${escaparHTML(o.cliente_nome)}</p>
+
+      <p><b>Descrição:</b> ${escaparHTML(o.descricao || "-")}</p>
+
+      <p>
+        <b>Data:</b> ${escaparHTML(o.data_orcamento || "-")}
+        &nbsp;
+        <b>Validade:</b> ${escaparHTML(o.validade || "-")}
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Qtd.</th>
+            <th>Un.</th>
+            <th>Preço unitário</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>
+
+      <p class="total">
+        Total: ${formatarMoeda(o.valor_total)}
+      </p>
+
+      <p><b>Pagamento:</b> ${escaparHTML(o.condicoes_pagamento || "-")}</p>
+
+      ${pix}
+
+      <p><b>Prazo:</b> ${escaparHTML(o.prazo_entrega || "-")}</p>
+
+      <p><b>Observações:</b> ${escaparHTML(o.observacoes || "-")}</p>
+
+      <script>
+        window.onload = () => window.print();
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  w.document.close();
 }
 
 /* INICIALIZAÇÃO E SESSÃO */
