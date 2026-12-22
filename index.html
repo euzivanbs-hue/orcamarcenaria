@@ -969,6 +969,7 @@ async function excluirOrcamento(id){
  if(error)return mostrarMensagem("orcamentosMessage","Erro ao excluir: "+error.message,"error");
  mostrarMensagem("orcamentosMessage","Orçamento excluído com sucesso!");await carregarDadosOrcamento();
 }
+
 async function pdfOrcamento(id) {
   const o = listaOrcamentos.find(x => x.id === id);
   if (!o) return;
@@ -1002,6 +1003,12 @@ async function pdfOrcamento(id) {
       <td>${formatarMoeda(i.valor_total)}</td>
     </tr>
   `).join("");
+
+  const desconto = Number(o.desconto || 0);
+  const total = Number(o.valor_total || 0);
+  const subtotal = o.subtotal != null
+    ? Number(o.subtotal)
+    : total + desconto;
 
   const endereco = marcenaria
     ? [
@@ -1122,11 +1129,23 @@ async function pdfOrcamento(id) {
           background: #eee;
         }
 
+        .resumo {
+          text-align: right;
+          margin-top: 22px;
+          line-height: 1.8;
+        }
+
+        .desconto {
+          color: #287a45;
+        }
+
         .total {
           text-align: right;
           font-size: 20px;
           font-weight: bold;
-          margin-top: 24px;
+          margin-top: 8px;
+          border-top: 2px solid #8a6d16;
+          padding-top: 12px;
         }
 
         @media print {
@@ -1168,8 +1187,18 @@ async function pdfOrcamento(id) {
         </tbody>
       </table>
 
+      <div class="resumo">
+        <p><b>Subtotal:</b> ${formatarMoeda(subtotal)}</p>
+
+        ${desconto > 0 ? `
+          <p class="desconto">
+            <b>Desconto concedido:</b> - ${formatarMoeda(desconto)}
+          </p>
+        ` : ""}
+      </div>
+
       <p class="total">
-        Total: ${formatarMoeda(o.valor_total)}
+        Total a pagar: ${formatarMoeda(total)}
       </p>
 
       <p><b>Pagamento:</b> ${escaparHTML(o.condicoes_pagamento || "-")}</p>
