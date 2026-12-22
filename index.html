@@ -311,7 +311,94 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
       <tbody id="orcamentosLista"><tr><td colspan="7">Carregando...</td></tr></tbody></table></div>
     </div>
   </section>
+<section id="minhaMarcenariaSection" class="hidden">
+  <div class="card">
+    <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
 
+    <h2 style="margin-top:20px">Minha Marcenaria</h2>
+    <p>Cadastre os dados da sua empresa para utilizá-los automaticamente nos orçamentos, recibos e contratos.</p>
+
+    <div id="minhaMarcenariaMessage" class="message hidden"></div>
+
+<form id="marcenariaForm" onsubmit="salvarMinhaMarcenaria(event)">
+    <h3>Identificação</h3>
+
+      <label>Nome fantasia</label>
+      <input id="marcenariaNomeFantasia" type="text" required>
+
+      <label>Razão social</label>
+      <input id="marcenariaRazaoSocial" type="text">
+
+      <label>CPF ou CNPJ</label>
+      <input id="marcenariaDocumento" type="text">
+
+      <label>Inscrição estadual</label>
+      <input id="marcenariaInscricaoEstadual" type="text">
+
+      <h3>Contato</h3>
+
+      <label>Telefone</label>
+      <input id="marcenariaTelefone" type="text">
+
+      <label>WhatsApp</label>
+      <input id="marcenariaWhatsapp" type="text">
+
+      <label>E-mail</label>
+      <input id="marcenariaEmail" type="email">
+
+      <h3>Endereço</h3>
+
+      <label>CEP</label>
+      <input id="marcenariaCep" type="text">
+
+      <label>Logradouro</label>
+      <input id="marcenariaLogradouro" type="text">
+
+      <label>Número</label>
+      <input id="marcenariaNumero" type="text">
+
+      <label>Complemento</label>
+      <input id="marcenariaComplemento" type="text">
+
+      <label>Bairro</label>
+      <input id="marcenariaBairro" type="text">
+
+      <label>Cidade</label>
+      <input id="marcenariaCidade" type="text">
+
+      <label>Estado</label>
+      <input id="marcenariaEstado" type="text" maxlength="2">
+
+      <h3>Dados para recebimento</h3>
+
+      <label>Chave Pix</label>
+      <input id="marcenariaChavePix" type="text">
+
+      <label>Banco</label>
+      <input id="marcenariaBanco" type="text">
+
+      <label>Agência</label>
+      <input id="marcenariaAgencia" type="text">
+
+      <label>Conta</label>
+      <input id="marcenariaConta" type="text">
+
+      <label>Tipo de conta</label>
+      <input id="marcenariaTipoConta" type="text">
+
+      <label>Titular da conta</label>
+      <input id="marcenariaTitularConta" type="text">
+
+      <h3>Identidade visual</h3>
+
+      <label>Endereço da logomarca (URL)</label>
+      <input id="marcenariaLogoUrl" type="url" placeholder="https://...">
+
+      <button type="submit" style="margin-top:20px">Salvar dados da marcenaria</button>
+
+    </form>
+  </div>
+</section>
   <section id="futureSection" class="hidden">
     <div class="card">
       <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
@@ -349,7 +436,7 @@ function mostrarAuthMensagem(texto, tipo="error") {
   mostrarMensagem("authMessage", texto, tipo);
 }
 function esconderTelasInternas() {
-  ["mainSection","clientesSection","materiaisSection","orcamentosSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
+  ["mainSection","clientesSection","materiaisSection","orcamentosSection","minhaMarcenariaSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
 }
 function mostrarLogin() {
   $("authTitle").textContent = "Entrar no OrçaMarcenaria";
@@ -459,16 +546,23 @@ async function sair() {
 
 function abrirModulo(modulo) {
   esconderTelasInternas();
+
   if (modulo === "clientes") {
     $("clientesSection").classList.remove("hidden");
     carregarClientes();
+
   } else if (modulo === "materiais") {
     $("materiaisSection").classList.remove("hidden");
     carregarMateriais();
     if (!$("materialData").value) $("materialData").value = dataLocalHoje();
+
   } else if (modulo === "orcamentos") {
     $("orcamentosSection").classList.remove("hidden");
     prepararOrcamentos();
+
+  } else if (modulo === "minhaMarcenaria") {
+    $("minhaMarcenariaSection").classList.remove("hidden");
+    carregarMinhaMarcenaria();
   }
 }
 function voltarPainel() {
@@ -650,7 +744,103 @@ async function carregarMateriais() {
   listaMateriais = data || [];
   filtrarMateriais();
 }
+async function carregarMinhaMarcenaria() {
+  if (!usuarioAtual) return;
 
+  const { data, error } = await db
+    .from("minha_marcenaria")
+    .select("*")
+    .eq("user_id", usuarioAtual.id)
+    .maybeSingle();
+
+  if (error) {
+    mostrarMensagem(
+      "minhaMarcenariaMessage",
+      "Erro ao carregar dados: " + error.message,
+      "error"
+    );
+    return;
+  }
+
+  const campos = {
+    marcenariaNomeFantasia: "nome_fantasia",
+    marcenariaRazaoSocial: "razao_social",
+    marcenariaDocumento: "documento",
+    marcenariaInscricaoEstadual: "inscricao_estadual",
+    marcenariaTelefone: "telefone",
+    marcenariaWhatsapp: "whatsapp",
+    marcenariaEmail: "email",
+    marcenariaCep: "cep",
+    marcenariaLogradouro: "logradouro",
+    marcenariaNumero: "numero",
+    marcenariaComplemento: "complemento",
+    marcenariaBairro: "bairro",
+    marcenariaCidade: "cidade",
+    marcenariaEstado: "estado",
+    marcenariaChavePix: "chave_pix",
+    marcenariaBanco: "banco",
+    marcenariaAgencia: "agencia",
+    marcenariaConta: "conta",
+    marcenariaTipoConta: "tipo_conta",
+    marcenariaTitularConta: "titular_conta",
+    marcenariaLogoUrl: "logo_url"
+  };
+
+  Object.entries(campos).forEach(([id, coluna]) => {
+    $(id).value = data?.[coluna] || "";
+  });
+}
+
+async function salvarMinhaMarcenaria(event) {
+  event.preventDefault();
+
+  if (!usuarioAtual) return;
+
+  const registro = {
+    user_id: usuarioAtual.id,
+    nome_fantasia: $("marcenariaNomeFantasia").value.trim(),
+    razao_social: $("marcenariaRazaoSocial").value.trim(),
+    documento: $("marcenariaDocumento").value.trim(),
+    inscricao_estadual: $("marcenariaInscricaoEstadual").value.trim(),
+    telefone: $("marcenariaTelefone").value.trim(),
+    whatsapp: $("marcenariaWhatsapp").value.trim(),
+    email: $("marcenariaEmail").value.trim(),
+    cep: $("marcenariaCep").value.trim(),
+    logradouro: $("marcenariaLogradouro").value.trim(),
+    numero: $("marcenariaNumero").value.trim(),
+    complemento: $("marcenariaComplemento").value.trim(),
+    bairro: $("marcenariaBairro").value.trim(),
+    cidade: $("marcenariaCidade").value.trim(),
+    estado: $("marcenariaEstado").value.trim(),
+    chave_pix: $("marcenariaChavePix").value.trim(),
+    banco: $("marcenariaBanco").value.trim(),
+    agencia: $("marcenariaAgencia").value.trim(),
+    conta: $("marcenariaConta").value.trim(),
+    tipo_conta: $("marcenariaTipoConta").value.trim(),
+    titular_conta: $("marcenariaTitularConta").value.trim(),
+    logo_url: $("marcenariaLogoUrl").value.trim(),
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = await db
+    .from("minha_marcenaria")
+    .upsert(registro, { onConflict: "user_id" });
+
+  if (error) {
+    mostrarMensagem(
+      "minhaMarcenariaMessage",
+      "Erro ao salvar: " + error.message,
+      "error"
+    );
+    return;
+  }
+
+  mostrarMensagem(
+    "minhaMarcenariaMessage",
+    "Dados da marcenaria salvos com sucesso!",
+    "success"
+  );
+}
 function filtrarMateriais() {
   const busca = $("materialBusca").value.toLowerCase().trim();
   const filtrados = listaMateriais.filter(m =>
