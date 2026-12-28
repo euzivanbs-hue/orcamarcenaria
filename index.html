@@ -399,6 +399,88 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     </form>
   </div>
 </section>
+
+  
+<section id="recibosSection" class="hidden">
+  <div class="card">
+
+    <button class="secondary" onclick="voltarPainel()">
+      ← Painel principal
+    </button>
+
+    <h2 style="margin-top:20px">🧾 Recibos</h2>
+
+    <p>Registre pagamentos recebidos pela sua marcenaria.</p>
+
+    <form id="reciboForm" onsubmit="salvarRecibo(event)">
+
+      <label>Cliente</label>
+      <select id="reciboCliente" required>
+        <option value="">Selecione um cliente</option>
+      </select>
+
+      <label>Valor recebido (R$)</label>
+      <input
+        type="number"
+        id="reciboValor"
+        min="0.01"
+        step="0.01"
+        placeholder="0,00"
+        required
+      >
+
+      <label>Data do recebimento</label>
+      <input type="date" id="reciboData" required>
+
+      <label>Forma de pagamento</label>
+      <select id="reciboFormaPagamento" required>
+        <option value="">Selecione</option>
+        <option value="Pix">Pix</option>
+        <option value="Dinheiro">Dinheiro</option>
+        <option value="Transferência bancária">Transferência bancária</option>
+        <option value="Cartão de crédito">Cartão de crédito</option>
+        <option value="Cartão de débito">Cartão de débito</option>
+        <option value="Boleto">Boleto</option>
+        <option value="Outro">Outro</option>
+      </select>
+
+      <label>Descrição do pagamento</label>
+      <textarea
+        id="reciboDescricao"
+        placeholder="Ex.: Entrada referente à fabricação de cozinha planejada"
+        required
+      ></textarea>
+
+      <label>Orçamento relacionado (opcional)</label>
+      <select id="reciboOrcamento">
+        <option value="">Nenhum orçamento selecionado</option>
+      </select>
+
+      <label>Observações</label>
+      <textarea
+        id="reciboObservacoes"
+        placeholder="Informações adicionais"
+      ></textarea>
+
+      <button type="submit" class="primary">
+        Salvar recibo
+      </button>
+
+    </form>
+
+    <div id="recibosMessage"></div>
+
+    <hr>
+
+    <h3>Histórico de recibos</h3>
+
+    <div id="recibosLista">
+      <p>Nenhum recibo carregado.</p>
+    </div>
+
+  </div>
+</section>
+
   <section id="futureSection" class="hidden">
     <div class="card">
       <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
@@ -435,9 +517,19 @@ function esconderMensagem(id) {
 function mostrarAuthMensagem(texto, tipo="error") {
   mostrarMensagem("authMessage", texto, tipo);
 }
+
 function esconderTelasInternas() {
-  ["mainSection","clientesSection","materiaisSection","orcamentosSection","minhaMarcenariaSection","futureSection"].forEach(id => $(id).classList.add("hidden"));
+  [
+    "mainSection",
+    "clientesSection",
+    "materiaisSection",
+    "orcamentosSection",
+    "minhaMarcenariaSection",
+    "recibosSection",
+    "futureSection"
+  ].forEach(id => $(id).classList.add("hidden"));
 }
+
 function mostrarLogin() {
   $("authTitle").textContent = "Entrar no OrçaMarcenaria";
   ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
@@ -544,6 +636,7 @@ async function sair() {
   mostrarLogin();
 }
 
+
 function abrirModulo(modulo) {
   esconderTelasInternas();
 
@@ -563,28 +656,11 @@ function abrirModulo(modulo) {
   } else if (modulo === "minhaMarcenaria") {
     $("minhaMarcenariaSection").classList.remove("hidden");
     carregarMinhaMarcenaria();
+
+  } else if (modulo === "recibos") {
+    $("recibosSection").classList.remove("hidden");
+    carregarRecibos();
   }
-}
-function voltarPainel() {
-  esconderTelasInternas();
-  $("mainSection").classList.remove("hidden");
-}
-function moduloFuturo(nome) {
-  esconderTelasInternas();
-  $("futureTitle").textContent = nome;
-  $("futureSection").classList.remove("hidden");
-}
-function dataLocalHoje() {
-  const d = new Date();
-  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
-}
-function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-}
-function escaparHTML(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
 }
 
 /* CLIENTES */
@@ -949,6 +1025,475 @@ async function salvarOrcamento(e){
  const ins=await db.from("itens_orcamento").insert(rows);if(ins.error)return mostrarMensagem("orcamentosMessage","Orçamento salvo, mas houve erro nos itens: "+ins.error.message,"error");
  limparOrcamento();mostrarMensagem("orcamentosMessage",id?"Orçamento atualizado com sucesso!":"Orçamento cadastrado com sucesso!");await carregarDadosOrcamento();
 }
+  
+async function carregarRecibos() {
+  if (!usuarioAtual) return;
+
+  $("recibosLista").innerHTML = "<p>Carregando recibos...</p>";
+
+  const [clientes, orcamentos, recibos] = await Promise.all([
+    db.from("clientes")
+      .select("*")
+      .eq("user_id", usuarioAtual.id)
+      .order("nome"),
+
+    db.from("orcamentos")
+      .select("*")
+      .eq("user_id", usuarioAtual.id)
+      .order("created_at", { ascending: false }),
+
+    db.from("recibos")
+      .select("*")
+      .eq("user_id", usuarioAtual.id)
+      .order("created_at", { ascending: false })
+  ]);
+
+  const erro = clientes.error || orcamentos.error || recibos.error;
+
+  if (erro) {
+    $("recibosLista").innerHTML = "<p>Erro ao carregar recibos.</p>";
+    mostrarMensagem("recibosMessage", erro.message, "error");
+    return;
+  }
+
+  listaClientes = clientes.data || [];
+  listaOrcamentos = orcamentos.data || [];
+
+  $("reciboCliente").innerHTML =
+    '<option value="">Selecione um cliente</option>' +
+    listaClientes.map(c => `
+      <option value="${c.id}">
+        ${escaparHTML(c.nome)}
+      </option>
+    `).join("");
+
+  $("reciboOrcamento").innerHTML =
+    '<option value="">Nenhum orçamento selecionado</option>' +
+    listaOrcamentos.map(o => `
+      <option value="${o.id}">
+        ${escaparHTML(o.numero_orcamento)} - ${escaparHTML(o.cliente_nome)}
+      </option>
+    `).join("");
+
+  if (!$("reciboData").value) {
+    $("reciboData").value = dataLocalHoje();
+  }
+
+  const lista = recibos.data || [];
+
+ $("recibosLista").innerHTML = lista.length
+    ? lista.map(r => `
+        <div class="card">
+          <p><b>Recibo:</b> ${escaparHTML(r.numero_recibo)}</p>
+          <p><b>Cliente:</b> ${escaparHTML(r.cliente_nome)}</p>
+          <p><b>Valor:</b> ${formatarMoeda(r.valor)}</p>
+          <p><b>Data:</b> ${escaparHTML(r.data_recebimento)}</p>
+
+          <button class="small" onclick="pdfRecibo('${r.id}')">
+            📄 Gerar PDF
+          </button>
+        </div>
+      `).join("")
+    : "<p>Nenhum recibo cadastrado.</p>";}
+  async function pdfRecibo(id) {
+  const { data: recibo, error } = await db
+    .from("recibos")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", usuarioAtual.id)
+    .single();
+
+  if (error || !recibo) {
+    return mostrarMensagem(
+      "recibosMessage",
+      "Não foi possível localizar o recibo.",
+      "error"
+    );
+  }
+
+  const { data: marcenaria } = await db
+    .from("minha_marcenaria")
+    .select("*")
+    .eq("user_id", usuarioAtual.id)
+    .maybeSingle();
+
+  function formatarDataRecibo(valor) {
+    if (!valor) return "-";
+
+    const partes = String(valor).slice(0, 10).split("-");
+
+    if (partes.length === 3) {
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    return valor;
+  }
+
+  const endereco = marcenaria
+    ? [
+        marcenaria.logradouro,
+        marcenaria.numero,
+        marcenaria.complemento,
+        marcenaria.bairro,
+        marcenaria.cidade,
+        marcenaria.estado,
+        marcenaria.cep
+      ].filter(Boolean).join(", ")
+    : "";
+
+  const contato = marcenaria
+    ? [
+        marcenaria.telefone,
+        marcenaria.whatsapp,
+        marcenaria.email
+      ].filter(Boolean).join(" | ")
+    : "";
+
+  let logo = "";
+
+  if (marcenaria?.logo_url) {
+    try {
+      const url = new URL(marcenaria.logo_url);
+
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        logo = `<img src="${escaparHTML(url.href)}" class="logo">`;
+      }
+    } catch (e) {}
+  }
+
+  const cabecalho = marcenaria ? `
+    <div class="empresa">
+      ${logo}
+      <div>
+        <h1>${escaparHTML(marcenaria.nome_fantasia || "Minha Marcenaria")}</h1>
+        ${marcenaria.razao_social ? `<p>${escaparHTML(marcenaria.razao_social)}</p>` : ""}
+        ${marcenaria.documento ? `<p>CPF/CNPJ: ${escaparHTML(marcenaria.documento)}</p>` : ""}
+        ${contato ? `<p>${escaparHTML(contato)}</p>` : ""}
+        ${endereco ? `<p>${escaparHTML(endereco)}</p>` : ""}
+      </div>
+    </div>
+  ` : `<h1>OrçaMarcenaria</h1>`;
+
+  const w = window.open("", "_blank");
+
+  if (!w) {
+    return mostrarMensagem(
+      "recibosMessage",
+      "Permita pop-ups para gerar o PDF.",
+      "error"
+    );
+  }
+
+  w.document.write(`
+    <!doctype html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="utf-8">
+      <title>Recibo ${escaparHTML(recibo.numero_recibo)}</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 32px;
+          color: #222;
+        }
+
+        h1 {
+          color: #8a6d16;
+          margin-bottom: 8px;
+        }
+
+        h2 {
+          color: #8a6d16;
+          text-align: center;
+          margin-top: 35px;
+        }
+
+        p {
+          margin: 12px 0;
+          line-height: 1.6;
+        }
+
+        .empresa {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          border-bottom: 2px solid #8a6d16;
+          padding-bottom: 20px;
+        }
+
+        .empresa p {
+          font-size: 13px;
+          margin: 5px 0;
+        }
+
+        .logo {
+          max-width: 120px;
+          max-height: 100px;
+          object-fit: contain;
+        }
+
+        .recibo {
+          border: 1px solid #ccc;
+          padding: 30px;
+          margin-top: 25px;
+          border-radius: 6px;
+        }
+
+        .valor {
+          font-size: 22px;
+          font-weight: bold;
+          color: #8a6d16;
+          text-align: center;
+          margin: 25px 0;
+        }
+
+        .assinaturas {
+          display: flex;
+          justify-content: space-between;
+          gap: 35px;
+          margin-top: 90px;
+          text-align: center;
+        }
+
+        .assinatura {
+          width: 50%;
+          border-top: 1px solid #333;
+          padding-top: 10px;
+        }
+
+        @media print {
+          body {
+            padding: 15px;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+      ${cabecalho}
+
+      <div class="recibo">
+
+        <h2>RECIBO DE PAGAMENTO</h2>
+
+        <p style="text-align:center;">
+          <b>Nº ${escaparHTML(recibo.numero_recibo)}</b>
+        </p>
+
+        <div class="valor">
+          ${formatarMoeda(recibo.valor)}
+        </div>
+
+        <p>
+          Recebemos de <b>${escaparHTML(recibo.cliente_nome)}</b>,
+          ${recibo.cliente_documento
+            ? `inscrito(a) no CPF/CNPJ sob nº ${escaparHTML(recibo.cliente_documento)},`
+            : ""}
+          a importância de
+          <b>${escaparHTML(recibo.valor_extenso || valorPorExtenso(recibo.valor))}</b>.
+        </p>
+
+        <p>
+          <b>Referente a:</b>
+          ${escaparHTML(recibo.descricao || "-")}
+        </p>
+
+        <p>
+          <b>Forma de pagamento:</b>
+          ${escaparHTML(recibo.forma_pagamento || "-")}
+        </p>
+
+        <p>
+          <b>Data do recebimento:</b>
+          ${formatarDataRecibo(recibo.data_recebimento)}
+        </p>
+
+        ${recibo.numero_orcamento ? `
+          <p>
+            <b>Orçamento relacionado:</b>
+            ${escaparHTML(recibo.numero_orcamento)}
+          </p>
+        ` : ""}
+
+        ${recibo.observacoes ? `
+          <p>
+            <b>Observações:</b>
+            ${escaparHTML(recibo.observacoes)}
+          </p>
+        ` : ""}
+
+        <p style="margin-top:30px; text-align:justify;">
+          Para os devidos fins, declaramos o recebimento do valor
+          acima descrito, dando quitação exclusivamente à quantia
+          efetivamente recebida.
+        </p>
+
+        <div class="assinaturas">
+          <div class="assinatura">
+            Assinatura do responsável
+          </div>
+
+          <div class="assinatura">
+            Assinatura do cliente
+          </div>
+        </div>
+
+      </div>
+
+      <script>
+        window.onload = () => window.print();
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  w.document.close();
+}
+  function valorPorExtenso(valor) {
+  const unidades = [
+    "zero", "um", "dois", "três", "quatro",
+    "cinco", "seis", "sete", "oito", "nove",
+    "dez", "onze", "doze", "treze", "quatorze",
+    "quinze", "dezesseis", "dezessete",
+    "dezoito", "dezenove"
+  ];
+
+  const dezenas = [
+    "", "", "vinte", "trinta", "quarenta",
+    "cinquenta", "sessenta", "setenta",
+    "oitenta", "noventa"
+  ];
+
+  const centenas = [
+    "", "cento", "duzentos", "trezentos",
+    "quatrocentos", "quinhentos", "seiscentos",
+    "setecentos", "oitocentos", "novecentos"
+  ];
+
+  function escreverNumero(n) {
+    if (n < 20) return unidades[n];
+
+    if (n < 100) {
+      return dezenas[Math.floor(n / 10)] +
+        (n % 10 ? " e " + unidades[n % 10] : "");
+    }
+
+    if (n === 100) return "cem";
+
+    if (n < 1000) {
+      return centenas[Math.floor(n / 100)] +
+        (n % 100 ? " e " + escreverNumero(n % 100) : "");
+    }
+
+    if (n < 1000000) {
+      const mil = Math.floor(n / 1000);
+      const resto = n % 1000;
+
+      return (mil === 1 ? "mil" : escreverNumero(mil) + " mil") +
+        (resto ? " e " + escreverNumero(resto) : "");
+    }
+
+    if (n < 1000000000) {
+      const milhoes = Math.floor(n / 1000000);
+      const resto = n % 1000000;
+
+      return escreverNumero(milhoes) +
+        (milhoes === 1 ? " milhão" : " milhões") +
+        (resto ? " e " + escreverNumero(resto) : "");
+    }
+
+    return String(n);
+  }
+
+  const centavos = Math.round(Number(valor) * 100);
+  const reais = Math.floor(centavos / 100);
+  const parteCentavos = centavos % 100;
+
+  let resultado = "";
+
+  if (reais > 0) {
+    resultado = escreverNumero(reais) +
+      (reais === 1 ? " real" : " reais");
+  }
+
+  if (parteCentavos > 0) {
+    resultado += (resultado ? " e " : "") +
+      escreverNumero(parteCentavos) +
+      (parteCentavos === 1 ? " centavo" : " centavos");
+  }
+
+  return resultado || "zero real";
+}
+async function salvarRecibo(e) {
+  e.preventDefault();
+
+  if (!usuarioAtual) return;
+
+  const clienteId = $("reciboCliente").value;
+  const cliente = listaClientes.find(c => c.id === clienteId);
+
+  if (!cliente) {
+    return mostrarMensagem(
+      "recibosMessage",
+      "Selecione um cliente cadastrado.",
+      "error"
+    );
+  }
+
+  const valor = Number($("reciboValor").value);
+
+  if (!Number.isFinite(valor) || valor <= 0) {
+    return mostrarMensagem(
+      "recibosMessage",
+      "Informe um valor válido para o recebimento.",
+      "error"
+    );
+  }
+
+  const orcamentoId = $("reciboOrcamento").value;
+  const orcamento = listaOrcamentos.find(o => o.id === orcamentoId);
+
+  const recibo = {
+    user_id: usuarioAtual.id,
+    numero_recibo: "REC-" + Date.now(),
+    cliente_nome: cliente.nome,
+    cliente_documento: cliente.documento || "",
+    cliente_telefone: cliente.telefone || "",
+    valor: valor,
+valor_extenso: valorPorExtenso(valor),
+descricao: $("reciboDescricao").value.trim(),
+    forma_pagamento: $("reciboFormaPagamento").value,
+    data_recebimento: $("reciboData").value || dataLocalHoje(),
+    numero_orcamento: orcamento?.numero_orcamento || null,
+    observacoes: $("reciboObservacoes").value.trim()
+  };
+
+  const { data, error } = await db
+    .from("recibos")
+    .insert(recibo)
+    .select()
+    .single();
+
+  if (error) {
+    return mostrarMensagem(
+      "recibosMessage",
+      "Erro ao salvar recibo: " + error.message,
+      "error"
+    );
+  }
+
+  $("reciboForm").reset();
+  $("reciboData").value = dataLocalHoje();
+
+  mostrarMensagem(
+    "recibosMessage",
+    "Recibo " + data.numero_recibo + " cadastrado com sucesso!"
+  );
+
+  await carregarRecibos();
+}
+  
 function filtrarOrcamentos(){
  const b=($("orcamentoBusca")?.value||"").toLowerCase().trim(),a=listaOrcamentos.filter(o=>[o.numero_orcamento,o.cliente_nome,o.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
  $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td><button class="small" onclick="editarOrcamento('${o.id}')">Editar</button><button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
