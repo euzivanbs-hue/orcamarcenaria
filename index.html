@@ -970,6 +970,7 @@ async function excluirOrcamento(id){
  mostrarMensagem("orcamentosMessage","Orçamento excluído com sucesso!");await carregarDadosOrcamento();
 }
 
+
 async function pdfOrcamento(id) {
   const o = listaOrcamentos.find(x => x.id === id);
   if (!o) return;
@@ -993,6 +994,57 @@ async function pdfOrcamento(id) {
       "error"
     );
   }
+
+  // Formata datas para o padrão brasileiro
+  function formatarDataPDF(valor) {
+    if (!valor) return "-";
+
+    const partes = String(valor).slice(0, 10).split("-");
+
+    if (partes.length === 3 && partes[0].length === 4) {
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    return String(valor);
+  }
+
+  // Calcula a validade automática de 15 dias corridos
+  function calcularValidade(dataBase) {
+    const partes = String(dataBase).slice(0, 10).split("-");
+
+    if (partes.length !== 3) return "-";
+
+    const ano = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const dia = Number(partes[2]);
+
+    const data = new Date(ano, mes - 1, dia);
+
+    if (isNaN(data.getTime())) return "-";
+
+    data.setDate(data.getDate() + 15);
+
+    const diaFinal = String(data.getDate()).padStart(2, "0");
+    const mesFinal = String(data.getMonth() + 1).padStart(2, "0");
+    const anoFinal = data.getFullYear();
+
+    return `${diaFinal}/${mesFinal}/${anoFinal}`;
+  }
+
+  const hoje = new Date();
+  const dataHojeLocal = [
+    hoje.getFullYear(),
+    String(hoje.getMonth() + 1).padStart(2, "0"),
+    String(hoje.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const dataBase = o.data_orcamento || dataHojeLocal;
+
+  const dataOrcamentoPDF = formatarDataPDF(dataBase);
+
+  const validadePDF = o.validade
+    ? formatarDataPDF(o.validade)
+    : calcularValidade(dataBase);
 
   const rows = (data || []).map(i => `
     <tr>
@@ -1166,9 +1218,9 @@ async function pdfOrcamento(id) {
       <p><b>Descrição:</b> ${escaparHTML(o.descricao || "-")}</p>
 
       <p>
-        <b>Data:</b> ${escaparHTML(o.data_orcamento || "-")}
+        <b>Data:</b> ${escaparHTML(dataOrcamentoPDF)}
         &nbsp;
-        <b>Validade:</b> ${escaparHTML(o.validade || "-")}
+        <b>Validade:</b> ${escaparHTML(validadePDF)}
       </p>
 
       <table>
