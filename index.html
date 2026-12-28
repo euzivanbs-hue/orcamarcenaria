@@ -1261,6 +1261,40 @@ async function pdfOrcamento(id) {
 
       <p><b>Observações:</b> ${escaparHTML(o.observacoes || "-")}</p>
 
+<div style="margin-top:50px; page-break-inside:avoid;">
+
+  <h3 style="color:#8a6d16; border-bottom:1px solid #ccc; padding-bottom:8px;">
+    TERMO DE ACEITE
+  </h3>
+
+  <p style="font-size:13px; line-height:1.7; text-align:justify;">
+    Declaro que estou de acordo com os serviços, valores,
+    prazos e condições descritos neste orçamento, autorizando
+    a execução do projeto conforme as especificações apresentadas.
+  </p>
+
+  <p>
+    <b>Cliente:</b> ${escaparHTML(o.cliente_nome || "-")}
+  </p>
+
+  <p>
+    <b>CPF/CNPJ:</b> ${escaparHTML(o.cliente_documento || "-")}
+  </p>
+
+  <div style="margin-top:65px; text-align:center;">
+
+    <div style="border-top:1px solid #333; width:65%; margin:auto;"></div>
+
+    <p>Assinatura do cliente</p>
+
+    <p style="margin-top:25px;">
+      Data do aceite: ____/____/________
+    </p>
+
+  </div>
+
+</div>
+
       <script>
         window.onload = () => window.print();
       <\/script>
