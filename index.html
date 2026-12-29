@@ -133,7 +133,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <h3>📋 Orçamentos</h3>
         <p>Crie e gerencie seus orçamentos.</p>
       </div>
-      <div class="module" onclick="moduloFuturo('Projetos')">
+      <div class="module" onclick="abrirModulo('projetos')">
         <h3>📐 Projetos</h3>
         <p>Organize seus projetos de marcenaria.</p>
       </div>
@@ -141,7 +141,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
   <h3>🧾 Recibos</h3>
   <p>Gere recibos de pagamento.</p>
 </div>
-      <div class="module" onclick="moduloFuturo('Contratos')">
+      <div class="module" onclick="abrirModulo('contratos')">
         <h3>📄 Contratos</h3>
         <p>Prepare contratos de prestação de serviços.</p>
       </div>
@@ -480,6 +480,67 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
   </div>
 </section>
 
+
+  <section id="projetosSection" class="hidden">
+    <div class="top-actions" style="margin-bottom:16px"><button class="secondary" onclick="voltarPainel()">← Painel principal</button></div>
+    <div class="card">
+      <h2>📐 Gestão de Projetos</h2><p>Organize cada serviço desde o planejamento até a conclusão.</p>
+      <div id="projetosMessage" class="message hidden"></div>
+      <form id="projetoForm" onsubmit="salvarProjeto(event)">
+        <input type="hidden" id="projetoId">
+        <div class="grid">
+          <div><label>Nome do projeto *</label><input id="projetoNome" required placeholder="Ex.: Cozinha planejada"></div>
+          <div><label>Cliente *</label><select id="projetoCliente" required><option value="">Selecione um cliente</option></select></div>
+          <div><label>Orçamento relacionado</label><select id="projetoOrcamento"><option value="">Nenhum orçamento</option></select></div>
+          <div><label>Status</label><select id="projetoStatus"><option>Em planejamento</option><option>Aguardando aprovação</option><option>Aguardando materiais</option><option>Em fabricação</option><option>Em instalação</option><option>Concluído</option><option>Cancelado</option></select></div>
+          <div><label>Data de início</label><input id="projetoDataInicio" type="date"></div>
+          <div><label>Previsão de conclusão</label><input id="projetoDataPrevisao" type="date"></div>
+          <div><label>Valor previsto (R$)</label><input id="projetoValor" type="number" min="0" step="0.01" value="0"></div>
+        </div>
+        <label>Descrição / especificações</label><textarea id="projetoDescricao" rows="3" placeholder="Ambientes, medidas, acabamentos e detalhes"></textarea>
+        <label>Observações internas</label><textarea id="projetoObservacoes" rows="2"></textarea>
+        <div class="form-actions"><button type="submit" id="projetoSaveButton">Salvar projeto</button><button type="button" class="secondary" onclick="limparProjeto()">Limpar</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>Projetos cadastrados</h2>
+      <input id="projetoBusca" placeholder="Pesquisar por projeto, cliente ou status..." oninput="filtrarProjetos()">
+      <div class="table-wrap"><table><thead><tr><th>Projeto</th><th>Cliente</th><th>Status</th><th>Previsão</th><th>Valor</th><th>Ações</th></tr></thead>
+      <tbody id="projetosLista"><tr><td colspan="6">Carregando...</td></tr></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="contratosSection" class="hidden">
+    <div class="top-actions" style="margin-bottom:16px"><button class="secondary" onclick="voltarPainel()">← Painel principal</button></div>
+    <div class="card">
+      <h2>📄 Contrato de Prestação de Serviços</h2><p>O documento utiliza os dados cadastrados do cliente e da marcenaria.</p>
+      <div id="contratosMessage" class="message hidden"></div>
+      <form id="contratoForm" onsubmit="salvarContrato(event)">
+        <input type="hidden" id="contratoId">
+        <div class="grid">
+          <div><label>Número do contrato</label><input id="contratoNumero" placeholder="Gerado automaticamente"></div>
+          <div><label>Cliente *</label><select id="contratoCliente" required><option value="">Selecione um cliente</option></select></div>
+          <div><label>Projeto relacionado</label><select id="contratoProjeto"><option value="">Nenhum projeto</option></select></div>
+          <div><label>Orçamento relacionado</label><select id="contratoOrcamento"><option value="">Nenhum orçamento</option></select></div>
+          <div><label>Data de assinatura</label><input id="contratoData" type="date" required></div>
+          <div><label>Valor total contratado (R$) *</label><input id="contratoValor" type="number" min="0.01" step="0.01" required></div>
+          <div><label>Prazo de execução/entrega</label><input id="contratoPrazo" placeholder="Ex.: 30 dias úteis após medição final"></div>
+          <div><label>Garantia</label><input id="contratoGarantia" placeholder="Ex.: 90 dias para montagem"></div>
+          <div><label>Status</label><select id="contratoStatus"><option>Ativo</option><option>Concluído</option><option>Cancelado</option></select></div>
+        </div>
+        <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="3" required placeholder="Descreva os móveis, ambientes, materiais e serviços"></textarea>
+        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="2" required placeholder="Ex.: 50% de entrada e saldo na entrega"></textarea>
+        <label>Condições e responsabilidades</label><textarea id="contratoCondicoes" rows="4" placeholder="Medição, alterações, acesso ao local e responsabilidades"></textarea>
+        <label>Observações / cláusulas adicionais</label><textarea id="contratoObservacoes" rows="3"></textarea>
+        <div class="form-actions"><button type="submit" id="contratoSaveButton">Salvar contrato</button><button type="button" class="secondary" onclick="limparContrato()">Limpar</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>Contratos cadastrados</h2>
+      <input id="contratoBusca" placeholder="Pesquisar por número, cliente ou objeto..." oninput="filtrarContratos()">
+      <div class="table-wrap"><table><thead><tr><th>Número</th><th>Cliente</th><th>Valor</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody id="contratosLista"><tr><td colspan="6">Carregando...</td></tr></tbody></table></div>
+    </div>
+  </section>
+
   <section id="futureSection" class="hidden">
     <div class="card">
       <button class="secondary" onclick="voltarPainel()">← Painel principal</button>
@@ -504,6 +565,21 @@ let recuperacaoAtiva = false;
 
 const $ = id => document.getElementById(id);
 
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+}
+function escaparHTML(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function dataLocalHoje() {
+  const d = new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function voltarPainel() {
+  esconderTelasInternas();
+  $("mainSection").classList.remove("hidden");
+}
+
 function mostrarMensagem(id, texto, tipo="success") {
   const el = $(id);
   el.textContent = texto;
@@ -525,6 +601,8 @@ function esconderTelasInternas() {
     "orcamentosSection",
     "minhaMarcenariaSection",
     "recibosSection",
+    "projetosSection",
+    "contratosSection",
     "futureSection"
   ].forEach(id => $(id).classList.add("hidden"));
 }
@@ -659,6 +737,12 @@ function abrirModulo(modulo) {
   } else if (modulo === "recibos") {
     $("recibosSection").classList.remove("hidden");
     carregarRecibos();
+  } else if (modulo === "projetos") {
+    $("projetosSection").classList.remove("hidden");
+    carregarProjetos();
+  } else if (modulo === "contratos") {
+    $("contratosSection").classList.remove("hidden");
+    carregarContratos();
   }
 }
 
@@ -674,7 +758,7 @@ $("clienteForm").addEventListener("submit", salvarCliente);
 
 async function salvarCliente(e) {
   e.preventDefault();
-  if (!usuarioAtual) return;
+  if (!usuarioAtual) return mostrarMensagem("clientesMessage", "Sessão não identificada. Saia e entre novamente no aplicativo.", "error");
   const id = $("clienteId").value;
   const registro = {
     nome:$("clienteNome").value.trim(),
@@ -698,9 +782,9 @@ async function salvarCliente(e) {
     resultado = await db.from("clientes").insert(registro);
   }
   if (resultado.error) return mostrarMensagem("clientesMessage","Erro ao salvar cliente: "+resultado.error.message,"error");
-  mostrarMensagem("clientesMessage",id ? "Cliente atualizado com sucesso!" : "Cliente cadastrado com sucesso!");
   limparCliente();
   await carregarClientes();
+  mostrarMensagem("clientesMessage", id ? "Cliente atualizado com sucesso!" : "Cliente cadastrado com sucesso!", "success");
 }
 
 async function carregarClientes() {
@@ -958,6 +1042,154 @@ async function excluirMaterial(id) {
   await carregarMateriais();
 }
 
+
+
+/* MÓDULO PROJETOS */
+let listaProjetos = [];
+
+function limparProjeto() {
+  $("projetoForm").reset(); $("projetoId").value = "";
+  $("projetoValor").value = "0"; $("projetoDataInicio").value = dataLocalHoje();
+  $("projetoSaveButton").textContent = "Salvar projeto"; esconderMensagem("projetosMessage");
+}
+async function carregarProjetos() {
+  if (!usuarioAtual) return;
+  $("projetosLista").innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+  const [cl, or, pr] = await Promise.all([
+    db.from("clientes").select("*").eq("user_id",usuarioAtual.id).order("nome"),
+    db.from("orcamentos").select("*").eq("user_id",usuarioAtual.id).order("created_at",{ascending:false}),
+    db.from("projetos").select("*").eq("user_id",usuarioAtual.id).order("created_at",{ascending:false})
+  ]);
+  const erro = cl.error || or.error || pr.error;
+  if (erro) { $("projetosLista").innerHTML='<tr><td colspan="6">Erro ao carregar projetos.</td></tr>'; return mostrarMensagem("projetosMessage","Erro ao carregar dados: "+erro.message,"error"); }
+  listaClientes=cl.data||[]; listaOrcamentos=or.data||[]; listaProjetos=pr.data||[];
+  $("projetoCliente").innerHTML='<option value="">Selecione um cliente</option>'+listaClientes.map(c=>`<option value="${c.id}">${escaparHTML(c.nome)}</option>`).join("");
+  $("projetoOrcamento").innerHTML='<option value="">Nenhum orçamento</option>'+listaOrcamentos.map(o=>`<option value="${o.id}">${escaparHTML(o.numero_orcamento||"Orçamento")} — ${escaparHTML(o.cliente_nome||"")}</option>`).join("");
+  if (!$("projetoDataInicio").value) $("projetoDataInicio").value=dataLocalHoje();
+  filtrarProjetos();
+}
+async function salvarProjeto(e) {
+  e.preventDefault();
+  if (!usuarioAtual) return mostrarMensagem("projetosMessage","Sessão não identificada. Entre novamente.","error");
+  const cliente=listaClientes.find(c=>c.id===$("projetoCliente").value);
+  if (!cliente) return mostrarMensagem("projetosMessage","Selecione um cliente cadastrado.","error");
+  const valor=Number($("projetoValor").value||0);
+  if (!Number.isFinite(valor)||valor<0) return mostrarMensagem("projetosMessage","Informe um valor previsto válido.","error");
+  const oid=$("projetoOrcamento").value||null, orc=listaOrcamentos.find(o=>o.id===oid);
+  const reg={user_id:usuarioAtual.id,nome:$("projetoNome").value.trim(),cliente_id:cliente.id,cliente_nome:cliente.nome,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,descricao:$("projetoDescricao").value.trim(),status:$("projetoStatus").value,data_inicio:$("projetoDataInicio").value||null,data_previsao:$("projetoDataPrevisao").value||null,valor_previsto:valor,observacoes:$("projetoObservacoes").value.trim(),updated_at:new Date().toISOString()};
+  const id=$("projetoId").value;
+  const {error}=id?await db.from("projetos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id):await db.from("projetos").insert(reg);
+  if(error)return mostrarMensagem("projetosMessage","Erro ao salvar projeto: "+error.message,"error");
+  limparProjeto(); await carregarProjetos(); mostrarMensagem("projetosMessage",id?"Projeto atualizado com sucesso!":"Projeto cadastrado com sucesso!","success");
+}
+function filtrarProjetos() {
+  const b=($("projetoBusca")?.value||"").toLowerCase().trim();
+  const a=listaProjetos.filter(p=>[p.nome,p.cliente_nome,p.status,p.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
+  $("projetosLista").innerHTML=a.length?a.map(p=>`<tr><td>${escaparHTML(p.nome)}</td><td>${escaparHTML(p.cliente_nome||"-")}</td><td>${escaparHTML(p.status||"-")}</td><td>${p.data_previsao?escaparHTML(p.data_previsao.split("-").reverse().join("/")):"-"}</td><td>${formatarMoeda(p.valor_previsto)}</td><td><button class="small" onclick="editarProjeto('${p.id}')">Editar</button><button class="small danger" onclick="excluirProjeto('${p.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="6">Nenhum projeto encontrado.</td></tr>';
+}
+function editarProjeto(id) {
+  const p=listaProjetos.find(x=>x.id===id); if(!p)return;
+  $("projetoId").value=p.id;$("projetoNome").value=p.nome||"";$("projetoCliente").value=p.cliente_id||"";
+  $("projetoOrcamento").value=p.orcamento_id||"";$("projetoStatus").value=p.status||"Em planejamento";
+  $("projetoDataInicio").value=p.data_inicio||"";$("projetoDataPrevisao").value=p.data_previsao||"";
+  $("projetoValor").value=Number(p.valor_previsto||0);$("projetoDescricao").value=p.descricao||"";
+  $("projetoObservacoes").value=p.observacoes||"";$("projetoSaveButton").textContent="Atualizar projeto";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function excluirProjeto(id) {
+  if(!confirm("Deseja excluir este projeto?"))return;
+  const {error}=await db.from("projetos").delete().eq("id",id).eq("user_id",usuarioAtual.id);
+  if(error)return mostrarMensagem("projetosMessage","Erro ao excluir projeto: "+error.message,"error");
+  await carregarProjetos();mostrarMensagem("projetosMessage","Projeto excluído com sucesso!","success");
+}
+
+/* MÓDULO CONTRATOS */
+let listaContratos = [];
+function limparContrato() {
+  $("contratoForm").reset();$("contratoId").value="";$("contratoData").value=dataLocalHoje();
+  $("contratoStatus").value="Ativo";$("contratoSaveButton").textContent="Salvar contrato";esconderMensagem("contratosMessage");
+}
+async function carregarContratos() {
+  if(!usuarioAtual)return;
+  $("contratosLista").innerHTML='<tr><td colspan="6">Carregando...</td></tr>';
+  const [cl,pr,or,ct]=await Promise.all([
+    db.from("clientes").select("*").eq("user_id",usuarioAtual.id).order("nome"),
+    db.from("projetos").select("*").eq("user_id",usuarioAtual.id).order("nome"),
+    db.from("orcamentos").select("*").eq("user_id",usuarioAtual.id).order("created_at",{ascending:false}),
+    db.from("contratos").select("*").eq("user_id",usuarioAtual.id).order("created_at",{ascending:false})
+  ]);
+  const erro=cl.error||pr.error||or.error||ct.error;
+  if(erro){$("contratosLista").innerHTML='<tr><td colspan="6">Erro ao carregar contratos.</td></tr>';return mostrarMensagem("contratosMessage","Erro ao carregar dados: "+erro.message,"error");}
+  listaClientes=cl.data||[];listaProjetos=pr.data||[];listaOrcamentos=or.data||[];listaContratos=ct.data||[];
+  $("contratoCliente").innerHTML='<option value="">Selecione um cliente</option>'+listaClientes.map(c=>`<option value="${c.id}">${escaparHTML(c.nome)}</option>`).join("");
+  $("contratoProjeto").innerHTML='<option value="">Nenhum projeto</option>'+listaProjetos.map(p=>`<option value="${p.id}">${escaparHTML(p.nome)} — ${escaparHTML(p.cliente_nome||"")}</option>`).join("");
+  $("contratoOrcamento").innerHTML='<option value="">Nenhum orçamento</option>'+listaOrcamentos.map(o=>`<option value="${o.id}">${escaparHTML(o.numero_orcamento||"Orçamento")} — ${escaparHTML(o.cliente_nome||"")}</option>`).join("");
+  if(!$("contratoData").value)$("contratoData").value=dataLocalHoje();filtrarContratos();
+}
+async function salvarContrato(e) {
+  e.preventDefault();
+  if(!usuarioAtual)return mostrarMensagem("contratosMessage","Sessão não identificada. Entre novamente.","error");
+  const cliente=listaClientes.find(c=>c.id===$("contratoCliente").value);
+  if(!cliente)return mostrarMensagem("contratosMessage","Selecione um cliente cadastrado.","error");
+  const valor=Number($("contratoValor").value);
+  if(!Number.isFinite(valor)||valor<=0)return mostrarMensagem("contratosMessage","Informe um valor contratado válido.","error");
+  const pid=$("contratoProjeto").value||null, projeto=listaProjetos.find(p=>p.id===pid);
+  const oid=$("contratoOrcamento").value||null, orc=listaOrcamentos.find(o=>o.id===oid);
+  const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
+  const id=$("contratoId").value;
+  const {error}=id?await db.from("contratos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id):await db.from("contratos").insert(reg);
+  if(error)return mostrarMensagem("contratosMessage","Erro ao salvar contrato: "+error.message,"error");
+  limparContrato();await carregarContratos();mostrarMensagem("contratosMessage",id?"Contrato atualizado com sucesso!":"Contrato cadastrado com sucesso!","success");
+}
+function filtrarContratos() {
+  const b=($("contratoBusca")?.value||"").toLowerCase().trim();
+  const a=listaContratos.filter(c=>[c.numero_contrato,c.cliente_nome,c.objeto,c.status].some(v=>String(v||"").toLowerCase().includes(b)));
+  $("contratosLista").innerHTML=a.length?a.map(c=>`<tr><td>${escaparHTML(c.numero_contrato)}</td><td>${escaparHTML(c.cliente_nome||"-")}</td><td>${formatarMoeda(c.valor_total)}</td><td>${c.data_assinatura?escaparHTML(c.data_assinatura.split("-").reverse().join("/")):"-"}</td><td>${escaparHTML(c.status||"-")}</td><td><button class="small" onclick="editarContrato('${c.id}')">Editar</button><button class="small" onclick="pdfContrato('${c.id}')">PDF</button><button class="small danger" onclick="excluirContrato('${c.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="6">Nenhum contrato encontrado.</td></tr>';
+}
+function editarContrato(id) {
+  const c=listaContratos.find(x=>x.id===id);if(!c)return;
+  $("contratoId").value=c.id;$("contratoNumero").value=c.numero_contrato||"";$("contratoCliente").value=c.cliente_id||"";
+  $("contratoProjeto").value=c.projeto_id||"";$("contratoOrcamento").value=c.orcamento_id||"";
+  $("contratoData").value=c.data_assinatura||dataLocalHoje();$("contratoValor").value=Number(c.valor_total||0);
+  $("contratoPrazo").value=c.prazo_execucao||"";$("contratoGarantia").value=c.garantia||"";
+  $("contratoStatus").value=c.status||"Ativo";$("contratoObjeto").value=c.objeto||"";
+  $("contratoPagamento").value=c.condicoes_pagamento||"";$("contratoCondicoes").value=c.condicoes||"";
+  $("contratoObservacoes").value=c.observacoes||"";$("contratoSaveButton").textContent="Atualizar contrato";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function excluirContrato(id) {
+  if(!confirm("Deseja excluir este contrato?"))return;
+  const {error}=await db.from("contratos").delete().eq("id",id).eq("user_id",usuarioAtual.id);
+  if(error)return mostrarMensagem("contratosMessage","Erro ao excluir contrato: "+error.message,"error");
+  await carregarContratos();mostrarMensagem("contratosMessage","Contrato excluído com sucesso!","success");
+}
+async function pdfContrato(id) {
+  const c=listaContratos.find(x=>x.id===id);if(!c)return;
+  const {data:m,error}=await db.from("minha_marcenaria").select("*").eq("user_id",usuarioAtual.id).maybeSingle();
+  if(error)return mostrarMensagem("contratosMessage","Erro ao carregar marcenaria: "+error.message,"error");
+  const nome=m?.nome_fantasia||"Minha Marcenaria";
+  const endereco=m?[m.logradouro,m.numero,m.complemento,m.bairro,m.cidade,m.estado,m.cep].filter(Boolean).join(", "):"";
+  const contato=m?[m.telefone,m.whatsapp,m.email].filter(Boolean).join(" | "):"";
+  const logo=m?.logo_url&&/^https?:\/\//i.test(m.logo_url)?`<img src="${escaparHTML(m.logo_url)}" style="max-width:110px;max-height:90px;object-fit:contain">`:"";
+  const dataBR=v=>v?String(v).slice(0,10).split("-").reverse().join("/"):"-";
+  const w=window.open("","_blank");if(!w)return mostrarMensagem("contratosMessage","Permita pop-ups para gerar o contrato.","error");
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contrato ${escaparHTML(c.numero_contrato)}</title>
+  <style>body{font-family:Arial;color:#222;padding:30px;line-height:1.6}h1,h2{color:#806515}.cab{display:flex;gap:18px;align-items:center;border-bottom:2px solid #9b7a20;padding-bottom:16px}.cab p{font-size:12px;margin:3px 0}.titulo{text-align:center;margin:28px 0}.bloco{margin:18px 0;text-align:justify;white-space:pre-wrap}.assinaturas{display:flex;gap:50px;margin-top:90px;text-align:center}.assinaturas div{width:50%;border-top:1px solid #333;padding-top:8px}@media print{body{padding:12px}}</style></head><body>
+  <div class="cab">${logo}<div><h1>${escaparHTML(nome)}</h1>${m?.razao_social?`<p>${escaparHTML(m.razao_social)}</p>`:""}${m?.documento?`<p>CPF/CNPJ: ${escaparHTML(m.documento)}</p>`:""}${contato?`<p>${escaparHTML(contato)}</p>`:""}${endereco?`<p>${escaparHTML(endereco)}</p>`:""}</div></div>
+  <div class="titulo"><h2>CONTRATO DE PRESTAÇÃO DE SERVIÇOS</h2><b>Nº ${escaparHTML(c.numero_contrato)}</b></div>
+  <p><b>CONTRATANTE:</b> ${escaparHTML(c.cliente_nome)}, CPF/CNPJ: ${escaparHTML(c.cliente_documento||"-")}. ${c.cliente_endereco?"Endereço: "+escaparHTML(c.cliente_endereco)+".":""} ${c.cliente_telefone?"Contato: "+escaparHTML(c.cliente_telefone)+".":""}</p>
+  <p><b>CONTRATADA:</b> ${escaparHTML(nome)}${m?.documento?", CPF/CNPJ: "+escaparHTML(m.documento):""}${endereco?", com endereço em "+escaparHTML(endereco):""}.</p>
+  <div class="bloco"><b>CLÁUSULA 1 — DO OBJETO</b><br>${escaparHTML(c.objeto||"-")}</div>
+  <div class="bloco"><b>CLÁUSULA 2 — DO VALOR E PAGAMENTO</b><br>Valor total: <b>${formatarMoeda(c.valor_total)}</b>. Condições: ${escaparHTML(c.condicoes_pagamento||"-")}.</div>
+  <div class="bloco"><b>CLÁUSULA 3 — DO PRAZO</b><br>${escaparHTML(c.prazo_execucao||"Prazo a ser definido entre as partes.")}</div>
+  <div class="bloco"><b>CLÁUSULA 4 — DA GARANTIA</b><br>${escaparHTML(c.garantia||"A garantia observará a legislação aplicável.")}</div>
+  <div class="bloco"><b>CLÁUSULA 5 — DAS CONDIÇÕES E RESPONSABILIDADES</b><br>${escaparHTML(c.condicoes||"As partes comprometem-se a cumprir as condições acordadas e comunicar previamente eventuais alterações.")}</div>
+  ${c.numero_orcamento?`<p><b>Orçamento:</b> ${escaparHTML(c.numero_orcamento)}</p>`:""}${c.projeto_nome?`<p><b>Projeto:</b> ${escaparHTML(c.projeto_nome)}</p>`:""}${c.observacoes?`<div class="bloco"><b>OBSERVAÇÕES</b><br>${escaparHTML(c.observacoes)}</div>`:""}
+  <p>As partes declaram que leram e concordam com as condições deste instrumento.</p><p style="text-align:right;margin-top:35px">Data: ${dataBR(c.data_assinatura)}</p>
+  <div class="assinaturas"><div>CONTRATANTE<br>${escaparHTML(c.cliente_nome)}<br>${escaparHTML(c.cliente_documento||"")}</div><div>CONTRATADA<br>${escaparHTML(nome)}<br>${escaparHTML(m?.documento||"")}</div></div>
+  <script>window.onload=()=>window.print();<\/script></body></html>`);
+  w.document.close();
+}
 
 /* ORÇAMENTOS */
 let listaOrcamentos = [];
