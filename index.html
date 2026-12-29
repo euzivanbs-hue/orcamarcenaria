@@ -42,6 +42,7 @@ td{color:#eee}
 .auth-card{max-width:430px;margin:55px auto}
 a{color:var(--gold)}
 footer{text-align:center;color:#777;padding:25px;font-size:12px}
+@media(max-width:700px){.parcela-linha{grid-template-columns:1fr 1fr!important}.parcela-linha button{width:100%}}
 @media(max-width:600px){header{padding:14px}.container{margin:18px auto}.card,.panel{padding:15px}.logo{font-size:20px}}
 
 .item-row{display:grid;grid-template-columns:1.1fr 1.5fr 1.5fr .65fr .65fr .8fr .8fr 34px;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid #393939}
@@ -390,8 +391,11 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 
       <h3>Identidade visual</h3>
 
-      <label>Endereço da logomarca (URL)</label>
-      <input id="marcenariaLogoUrl" type="url" placeholder="https://...">
+      <label for="marcenariaLogoArquivo">Logomarca da marcenaria</label>
+      <input id="marcenariaLogoArquivo" type="file" accept="image/png,image/jpeg,image/webp" onchange="visualizarLogoSelecionada(event)">
+      <p style="font-size:13px;color:#777;margin:6px 0">Selecione uma imagem PNG, JPG ou WebP de até 3 MB. A logo será usada nos orçamentos, contratos e recibos.</p>
+      <div id="marcenariaLogoPreview" style="margin:12px 0;min-height:30px"></div>
+      <input id="marcenariaLogoUrl" type="hidden" value="">
 
       <button type="submit" style="margin-top:20px">Salvar dados da marcenaria</button>
 
@@ -522,7 +526,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
           <div><label>Projeto relacionado</label><select id="contratoProjeto" onchange="preencherContratoDoProjeto()"><option value="">Nenhum projeto</option></select></div>
           <div><label>Orçamento relacionado</label><select id="contratoOrcamento" onchange="preencherContratoDoOrcamento()"><option value="">Nenhum orçamento</option></select></div>
           <div><label>Data de assinatura</label><input id="contratoData" type="date" required></div>
-          <div><label>Valor total contratado (R$) *</label><input id="contratoValor" type="number" min="0.01" step="0.01" required></div>
+          <div><label>Valor total contratado (R$) *</label><input id="contratoValor" type="number" min="0.01" step="0.01" required oninput="atualizarParcelasContrato()"></div>
           <div><label>Prazo de execução/entrega</label><input id="contratoPrazo" placeholder="Ex.: 30 dias úteis após medição final"></div>
           <div><label>Garantia</label><input id="contratoGarantia" placeholder="Ex.: 90 dias para montagem"></div>
           <div><label>Status</label><select id="contratoStatus"><option>Ativo</option><option>Concluído</option><option>Cancelado</option></select></div>
@@ -532,7 +536,14 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <div class="message" style="display:block;margin:10px 0">Dica: selecione um orçamento para importar automaticamente cliente, valor, prazo, pagamento e itens. Se houver um projeto vinculado, ele também poderá ser associado. Todos os campos importados continuam editáveis.</div>
         <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="5" required placeholder="Os itens e serviços do orçamento selecionado serão descritos aqui. Você poderá editar o texto."></textarea>
         <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="3" required placeholder="Ex.: 50% na entrada e 50% na entrega."></textarea>
-        <label>Parcelas e valores (detalhamento para o contrato)</label><textarea id="contratoParcelas" rows="3" placeholder="Ex.: Entrada na assinatura: R$ 250,00&#10;Saldo na entrega: R$ 250,00"></textarea>
+        <div class="card" style="background:#faf8f1;border:1px solid #d8c79b;margin:14px 0;padding:14px">
+          <h3 style="margin:0 0 8px">Plano de pagamento</h3>
+          <p style="font-size:13px;color:#666;margin:0 0 12px">Adicione quantas parcelas precisar. Cada parcela pode ser calculada por percentual do contrato ou por valor fixo. A soma precisa corresponder ao valor total.</p>
+          <div id="contratoParcelasLista"></div>
+          <div class="form-actions"><button type="button" class="secondary" onclick="adicionarParcelaContrato()">+ Adicionar parcela</button></div>
+          <div id="contratoParcelasResumo" style="font-weight:bold;margin-top:10px">Total distribuído: R$ 0,00</div>
+          <textarea id="contratoParcelas" rows="3" readonly style="margin-top:10px" placeholder="O detalhamento calculado aparecerá aqui e será incluído no contrato."></textarea>
+        </div>
         <label>Condições e responsabilidades</label><textarea id="contratoCondicoes" rows="4" placeholder="Medição, alterações, acesso ao local e responsabilidades"></textarea>
         <label>Observações / cláusulas adicionais</label><textarea id="contratoObservacoes" rows="3"></textarea>
         <div class="form-actions"><button type="submit" id="contratoSaveButton">Salvar contrato</button><button type="button" class="secondary" onclick="limparContrato()">Limpar</button></div>
@@ -907,6 +918,31 @@ async function carregarMateriais() {
   listaMateriais = data || [];
   filtrarMateriais();
 }
+function visualizarLogoSelecionada(event) {
+  const arquivo = event.target.files?.[0];
+  const preview = $("marcenariaLogoPreview");
+  if (!arquivo) return;
+  const tiposPermitidos = ["image/png", "image/jpeg", "image/webp"];
+  if (!tiposPermitidos.includes(arquivo.type)) {
+    event.target.value = "";
+    return mostrarMensagem("minhaMarcenariaMessage", "Formato não permitido. Use PNG, JPG ou WebP.", "error");
+  }
+  if (arquivo.size > 3 * 1024 * 1024) {
+    event.target.value = "";
+    return mostrarMensagem("minhaMarcenariaMessage", "A imagem deve ter no máximo 3 MB.", "error");
+  }
+  const urlTemporaria = URL.createObjectURL(arquivo);
+  preview.innerHTML = `<img src="${urlTemporaria}" alt="Prévia da logomarca" style="max-width:180px;max-height:110px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:6px">`;
+}
+
+function caminhoLogoArmazenada(url) {
+  const marcador = "/storage/v1/object/public/marcenaria-logos/";
+  const posicao = String(url || "").indexOf(marcador);
+  if (posicao < 0) return null;
+  try { return decodeURIComponent(String(url).slice(posicao + marcador.length).split("?")[0]); }
+  catch (e) { return null; }
+}
+
 async function carregarMinhaMarcenaria() {
   if (!usuarioAtual) return;
 
@@ -952,12 +988,40 @@ async function carregarMinhaMarcenaria() {
   Object.entries(campos).forEach(([id, coluna]) => {
     $(id).value = data?.[coluna] || "";
   });
+  $("marcenariaLogoArquivo").value = "";
+  $("marcenariaLogoPreview").innerHTML = data?.logo_url
+    ? `<img src="${escaparHTML(data.logo_url)}" alt="Logomarca atual" style="max-width:180px;max-height:110px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:6px">`
+    : '<span style="color:#888;font-size:13px">Nenhuma logomarca cadastrada.</span>';
 }
 
 async function salvarMinhaMarcenaria(event) {
   event.preventDefault();
 
   if (!usuarioAtual) return;
+
+  const arquivoLogo = $("marcenariaLogoArquivo").files?.[0];
+  const logoAnterior = $("marcenariaLogoUrl").value.trim();
+  let logoFinal = logoAnterior;
+
+  if (arquivoLogo) {
+    const tiposPermitidos = ["image/png", "image/jpeg", "image/webp"];
+    if (!tiposPermitidos.includes(arquivoLogo.type) || arquivoLogo.size > 3 * 1024 * 1024) {
+      return mostrarMensagem("minhaMarcenariaMessage", "Escolha uma imagem PNG, JPG ou WebP de até 3 MB.", "error");
+    }
+    const extensao = arquivoLogo.type === "image/jpeg" ? "jpg" : arquivoLogo.type === "image/png" ? "png" : "webp";
+    const caminho = `${usuarioAtual.id}/logo-${Date.now()}.${extensao}`;
+    mostrarMensagem("minhaMarcenariaMessage", "Enviando logomarca...", "success");
+    const { error: erroUpload } = await db.storage.from("marcenaria-logos").upload(caminho, arquivoLogo, {
+      contentType: arquivoLogo.type,
+      cacheControl: "3600",
+      upsert: false
+    });
+    if (erroUpload) {
+      return mostrarMensagem("minhaMarcenariaMessage", "Erro ao enviar a logomarca: " + erroUpload.message + ". Confira se o SQL do armazenamento foi executado.", "error");
+    }
+    const { data: urlPublica } = db.storage.from("marcenaria-logos").getPublicUrl(caminho);
+    logoFinal = urlPublica.publicUrl;
+  }
 
   const registro = {
     user_id: usuarioAtual.id,
@@ -981,7 +1045,7 @@ async function salvarMinhaMarcenaria(event) {
     conta: $("marcenariaConta").value.trim(),
     tipo_conta: $("marcenariaTipoConta").value.trim(),
     titular_conta: $("marcenariaTitularConta").value.trim(),
-    logo_url: $("marcenariaLogoUrl").value.trim(),
+    logo_url: logoFinal,
     updated_at: new Date().toISOString()
   };
 
@@ -998,6 +1062,15 @@ async function salvarMinhaMarcenaria(event) {
     return;
   }
 
+  $("marcenariaLogoUrl").value = logoFinal;
+  $("marcenariaLogoArquivo").value = "";
+  $("marcenariaLogoPreview").innerHTML = logoFinal
+    ? `<img src="${escaparHTML(logoFinal)}" alt="Logomarca salva" style="max-width:180px;max-height:110px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:6px">`
+    : '<span style="color:#888;font-size:13px">Nenhuma logomarca cadastrada.</span>';
+  if (arquivoLogo && logoAnterior) {
+    const caminhoAntigo = caminhoLogoArmazenada(logoAnterior);
+    if (caminhoAntigo) await db.storage.from("marcenaria-logos").remove([caminhoAntigo]);
+  }
   mostrarMensagem(
     "minhaMarcenariaMessage",
     "Dados da marcenaria salvos com sucesso!",
@@ -1134,6 +1207,9 @@ function preencherEnderecoInstalacaoCliente() {
 }
 function limparContrato() {
   $("contratoForm").reset();$("contratoId").value="";$("contratoData").value=dataLocalHoje();
+  $("contratoParcelasLista").innerHTML="";contadorParcelaContrato=0;$("contratoParcelas").value="";
+  adicionarParcelaContrato({nome:"Entrada",modo:"percentual",valor:50,vencimento:"Na assinatura"});
+  adicionarParcelaContrato({nome:"Saldo",modo:"percentual",valor:50,vencimento:"Na entrega"});
   $("contratoStatus").value="Ativo";$("contratoSaveButton").textContent="Salvar contrato";esconderMensagem("contratosMessage");
 }
 async function carregarContratos() {
@@ -1212,6 +1288,60 @@ function preencherContratoDoProjeto() {
     $("contratoPrazo").value="Previsão de conclusão: "+projeto.data_previsao.split("-").reverse().join("/");
 }
 
+let contadorParcelaContrato = 0;
+function moedaContrato(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function adicionarParcelaContrato(dados={}) {
+  const id=++contadorParcelaContrato;
+  const div=document.createElement("div");div.className="parcela-linha";div.dataset.id=id;
+  div.style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr auto;gap:7px;align-items:end;margin:8px 0;padding:9px;background:#fff;border:1px solid #ddd;border-radius:7px";
+  const modo=dados.modo||"percentual";
+  div.innerHTML=`<div><label>Etapa</label><input class="parcela-nome" value="${escaparHTML(dados.nome||'Parcela '+id)}" placeholder="Ex.: Entrada"></div>
+    <div><label>Tipo</label><select class="parcela-modo" onchange="atualizarParcelasContrato()"><option value="percentual" ${modo==='percentual'?'selected':''}>Percentual (%)</option><option value="valor" ${modo==='valor'?'selected':''}>Valor fixo (R$)</option></select></div>
+    <div><label class="parcela-valor-label">${modo==='valor'?'Valor (R$)':'Percentual (%)'}</label><input class="parcela-valor" type="number" min="0" step="0.01" value="${Number(dados.valor??(id===1?50:50))}" oninput="atualizarParcelasContrato()"></div>
+    <div><label>Vencimento / condição</label><input class="parcela-vencimento" value="${escaparHTML(dados.vencimento||'')}" placeholder="Na assinatura / na entrega"></div>
+    <button type="button" class="small danger" onclick="this.closest('.parcela-linha').remove();atualizarParcelasContrato()">Remover</button>`;
+  div.querySelector('.parcela-nome').addEventListener('input',atualizarParcelasContrato);
+  div.querySelector('.parcela-modo').addEventListener('change',()=>{div.querySelector('.parcela-valor-label').textContent=div.querySelector('.parcela-modo').value==='valor'?'Valor (R$)':'Percentual (%)';atualizarParcelasContrato();});
+  div.querySelector('.parcela-vencimento').addEventListener('input',atualizarParcelasContrato);
+  $("contratoParcelasLista").appendChild(div);atualizarParcelasContrato();
+}
+function obterParcelasContrato(){
+  const total=Number($("contratoValor").value||0);
+  return [...document.querySelectorAll('#contratoParcelasLista .parcela-linha')].map(el=>{
+    const modo=el.querySelector('.parcela-modo').value, informado=Number(el.querySelector('.parcela-valor').value||0);
+    return {nome:el.querySelector('.parcela-nome').value.trim()||'Parcela',modo,valor:informado,vencimento:el.querySelector('.parcela-vencimento').value.trim(),calculado:modo==='percentual'?total*informado/100:informado};
+  });
+}
+function atualizarParcelasContrato(){
+  const total=Number($("contratoValor").value||0), parcelas=obterParcelasContrato();
+  const soma=parcelas.reduce((a,p)=>a+p.calculado,0);
+  const texto=parcelas.map((p,i)=>`${i+1}. ${p.nome}: ${p.modo==='percentual'?p.valor.toLocaleString('pt-BR')+'%':'valor fixo'} — ${moedaContrato(p.calculado)}${p.vencimento?' | '+p.vencimento:''}`).join('\n');
+  $("contratoParcelas").value=texto;
+  const resumo=$("contratoParcelasResumo");
+  resumo.textContent=`Total distribuído: ${moedaContrato(soma)} de ${moedaContrato(total)} | ${parcelas.length} parcela(s)`;
+  resumo.style.color=parcelas.length&&Math.abs(soma-total)<0.011?'#237a3b':(parcelas.length?'#a05b00':'#555');
+}
+function restaurarParcelasContrato(texto){
+  $("contratoParcelasLista").innerHTML='';contadorParcelaContrato=0;
+  let dados=[];
+  try{if(texto&&texto.startsWith('[[PARCELAS_JSON]]'))dados=JSON.parse(texto.slice(17));}catch(e){dados=[];}
+  if(dados.length){dados.forEach(d=>adicionarParcelaContrato(d));atualizarParcelasContrato();}
+  else {
+    // Contratos antigos mantêm o texto original; não convertemos dados ambíguos automaticamente.
+    atualizarParcelasContrato();
+    $("contratoParcelas").value=texto||"";
+  }
+}
+function serializarParcelasContrato(){
+  const parcelas=obterParcelasContrato();
+  return parcelas.length?'[[PARCELAS_JSON]]'+JSON.stringify(parcelas):$("contratoParcelas").value.trim();
+}
+function formatarParcelasContrato(texto){
+  if(!texto)return '';
+  try{if(texto.startsWith('[[PARCELAS_JSON]]'))return JSON.parse(texto.slice(17)).map((p,i)=>`${i+1}. ${p.nome}: ${moedaContrato(p.calculado)}${p.modo==='percentual'?' ('+p.valor+'%)':''}${p.vencimento?' — '+p.vencimento:''}`).join('\n');}catch(e){}
+  return texto;
+}
+
 async function salvarContrato(e) {
   e.preventDefault();
   if(!usuarioAtual)return mostrarMensagem("contratosMessage","Sessão não identificada. Entre novamente.","error");
@@ -1219,9 +1349,11 @@ async function salvarContrato(e) {
   if(!cliente)return mostrarMensagem("contratosMessage","Selecione um cliente cadastrado.","error");
   const valor=Number($("contratoValor").value);
   if(!Number.isFinite(valor)||valor<=0)return mostrarMensagem("contratosMessage","Informe um valor contratado válido.","error");
+  const parcelas=obterParcelasContrato();
+  if(parcelas.length){const soma=parcelas.reduce((a,p)=>a+p.calculado,0);if(Math.abs(soma-valor)>0.011)return mostrarMensagem("contratosMessage",`As parcelas somam ${moedaContrato(soma)}, mas o contrato é ${moedaContrato(valor)}. Ajuste os valores ou percentuais.`,"error");}
   const pid=$("contratoProjeto").value||null, projeto=listaProjetos.find(p=>p.id===pid);
   const oid=$("contratoOrcamento").value||null, orc=listaOrcamentos.find(o=>o.id===oid);
-  const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),parcelas_pagamento:$("contratoParcelas").value.trim(),endereco_instalacao:$("contratoEnderecoInstalacao").value.trim(),especificacoes_projeto:$("contratoEspecificacoes").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
+  const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),parcelas_pagamento:serializarParcelasContrato(),endereco_instalacao:$("contratoEnderecoInstalacao").value.trim(),especificacoes_projeto:$("contratoEspecificacoes").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
   const id=$("contratoId").value;
   const {error}=id?await db.from("contratos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id):await db.from("contratos").insert(reg);
   if(error)return mostrarMensagem("contratosMessage","Erro ao salvar contrato: "+error.message,"error");
@@ -1239,7 +1371,7 @@ function editarContrato(id) {
   $("contratoData").value=c.data_assinatura||dataLocalHoje();$("contratoValor").value=Number(c.valor_total||0);
   $("contratoPrazo").value=c.prazo_execucao||"";$("contratoGarantia").value=c.garantia||"";
   $("contratoStatus").value=c.status||"Ativo";$("contratoObjeto").value=c.objeto||"";
-  $("contratoPagamento").value=c.condicoes_pagamento||"";$("contratoParcelas").value=c.parcelas_pagamento||"";
+  $("contratoPagamento").value=c.condicoes_pagamento||"";restaurarParcelasContrato(c.parcelas_pagamento||"");
   $("contratoEnderecoInstalacao").value=c.endereco_instalacao||c.cliente_endereco||"";
   $("contratoEspecificacoes").value=c.especificacoes_projeto||"";
   $("contratoCondicoes").value=c.condicoes||"";
@@ -1287,7 +1419,7 @@ async function pdfContrato(id) {
   ${c.endereco_instalacao?bloco("LOCAL DE ENTREGA E INSTALAÇÃO",c.endereco_instalacao):""}
   ${c.especificacoes_projeto?bloco("ESPECIFICAÇÕES TÉCNICAS DO PROJETO",c.especificacoes_projeto):""}
   ${bloco("CLÁUSULA 2 — DO PROJETO, MEDIDAS E APROVAÇÃO", "A fabricação observará o projeto, as medidas, os materiais, as cores, os acabamentos e as especificações aprovadas pelo CONTRATANTE. Antes do início da fabricação, o CONTRATANTE deverá conferir e aprovar as informações apresentadas. Alterações solicitadas após a aprovação dependerão de análise da CONTRATADA e poderão alterar o preço e o prazo, mediante concordância entre as partes.")}
-  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}.${c.parcelas_pagamento?`<br><br><b>Detalhamento das parcelas:</b><br>${escaparHTML(c.parcelas_pagamento).replace(/\n/g,"<br>")}`:""} Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
+  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}.${c.parcelas_pagamento?`<br><br><b>Detalhamento das parcelas:</b><br>${escaparHTML(formatarParcelasContrato(c.parcelas_pagamento)).replace(/\n/g,"<br>")}`:""} Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
   ${bloco("CLÁUSULA 4 — DO PRAZO DE EXECUÇÃO, ENTREGA E INSTALAÇÃO",(c.prazo_execucao?"Prazo acordado: "+c.prazo_execucao+". ":"O prazo será definido e confirmado entre as partes. ")+"A contagem deverá considerar a aprovação final do projeto, a realização da medição necessária, a confirmação dos pagamentos previstos e a disponibilização do local para entrega e instalação.")}
   ${bloco("CLÁUSULA 5 — DAS OBRIGAÇÕES DO CONTRATANTE", "Fornecer informações corretas; conferir e aprovar projeto, medidas, materiais e acabamentos; cumprir os pagamentos nas datas acordadas; garantir acesso ao local e condições adequadas para entrega e instalação; e informar previamente restrições do imóvel ou do condomínio. Serviços de alvenaria, elétrica, hidráulica, pintura ou adequações não descritos no objeto não estão incluídos no preço.")}
   ${bloco("CLÁUSULA 6 — DAS OBRIGAÇÕES DA CONTRATADA", "Executar o objeto conforme o projeto e as especificações aprovadas; utilizar materiais compatíveis com o que foi contratado; comunicar fatos que possam afetar prazo ou execução; e realizar a entrega e/ou instalação dos itens incluídos no escopo, observadas as condições deste contrato.")}
