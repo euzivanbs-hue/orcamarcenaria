@@ -527,9 +527,12 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
           <div><label>Garantia</label><input id="contratoGarantia" placeholder="Ex.: 90 dias para montagem"></div>
           <div><label>Status</label><select id="contratoStatus"><option>Ativo</option><option>Concluído</option><option>Cancelado</option></select></div>
         </div>
+        <label>Endereço do local de entrega e instalação</label><textarea id="contratoEnderecoInstalacao" rows="2" placeholder="Endereço completo da obra; pode ser diferente do endereço do cliente."></textarea>
+        <label>Especificações do projeto (medidas, MDF, cores, espessuras e acabamentos)</label><textarea id="contratoEspecificacoes" rows="3" placeholder="Informe medidas, materiais, cores, espessuras, ferragens e acabamentos aprovados."></textarea>
         <div class="message" style="display:block;margin:10px 0">Dica: selecione um orçamento para importar automaticamente cliente, valor, prazo, pagamento e itens. Se houver um projeto vinculado, ele também poderá ser associado. Todos os campos importados continuam editáveis.</div>
         <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="5" required placeholder="Os itens e serviços do orçamento selecionado serão descritos aqui. Você poderá editar o texto."></textarea>
-        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="3" required placeholder="Condições do orçamento selecionado; confira valores e vencimentos antes de salvar."></textarea>
+        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="3" required placeholder="Ex.: 50% na entrada e 50% na entrega."></textarea>
+        <label>Parcelas e valores (detalhamento para o contrato)</label><textarea id="contratoParcelas" rows="3" placeholder="Ex.: Entrada na assinatura: R$ 250,00&#10;Saldo na entrega: R$ 250,00"></textarea>
         <label>Condições e responsabilidades</label><textarea id="contratoCondicoes" rows="4" placeholder="Medição, alterações, acesso ao local e responsabilidades"></textarea>
         <label>Observações / cláusulas adicionais</label><textarea id="contratoObservacoes" rows="3"></textarea>
         <div class="form-actions"><button type="submit" id="contratoSaveButton">Salvar contrato</button><button type="button" class="secondary" onclick="limparContrato()">Limpar</button></div>
@@ -1123,6 +1126,12 @@ async function excluirProjeto(id) {
 
 /* MÓDULO CONTRATOS */
 let listaContratos = [];
+function preencherEnderecoInstalacaoCliente() {
+  const cliente=listaClientes.find(c=>c.id===$("contratoCliente").value);
+  if(!cliente)return;
+  const endereco=[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", ");
+  if(endereco&&!$("contratoEnderecoInstalacao").value.trim())$("contratoEnderecoInstalacao").value=endereco;
+}
 function limparContrato() {
   $("contratoForm").reset();$("contratoId").value="";$("contratoData").value=dataLocalHoje();
   $("contratoStatus").value="Ativo";$("contratoSaveButton").textContent="Salvar contrato";esconderMensagem("contratosMessage");
@@ -1140,6 +1149,7 @@ async function carregarContratos() {
   if(erro){$("contratosLista").innerHTML='<tr><td colspan="6">Erro ao carregar contratos.</td></tr>';return mostrarMensagem("contratosMessage","Erro ao carregar dados: "+erro.message,"error");}
   listaClientes=cl.data||[];listaProjetos=pr.data||[];listaOrcamentos=or.data||[];listaContratos=ct.data||[];
   $("contratoCliente").innerHTML='<option value="">Selecione um cliente</option>'+listaClientes.map(c=>`<option value="${c.id}">${escaparHTML(c.nome)}</option>`).join("");
+  $("contratoCliente").onchange=preencherEnderecoInstalacaoCliente;
   $("contratoProjeto").innerHTML='<option value="">Nenhum projeto</option>'+listaProjetos.map(p=>`<option value="${p.id}">${escaparHTML(p.nome)} — ${escaparHTML(p.cliente_nome||"")}</option>`).join("");
   $("contratoOrcamento").innerHTML='<option value="">Nenhum orçamento</option>'+listaOrcamentos.map(o=>`<option value="${o.id}">${escaparHTML(o.numero_orcamento||"Orçamento")} — ${escaparHTML(o.cliente_nome||"")}</option>`).join("");
   if(!$("contratoData").value)$("contratoData").value=dataLocalHoje();filtrarContratos();
@@ -1174,6 +1184,8 @@ async function preencherContratoDoOrcamento() {
   if(orc.descricao)partes.push(`Descrição: ${orc.descricao}`);
   if(projetoVinculado?.descricao)partes.push(`Projeto: ${projetoVinculado.descricao}`);
   if(linhas.length)partes.push("Itens e serviços:\n"+linhas.join("\n"));
+  if(projetoVinculado?.descricao&&!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=projetoVinculado.descricao;
+  preencherEnderecoInstalacaoCliente();
   if(!linhas.length&&!orc.descricao&&!projetoVinculado?.descricao)partes.push("Descrever os móveis, materiais, acabamentos, medidas e serviços conforme orçamento aprovado.");
   $("contratoObjeto").value=partes.join("\n\n");
   mostrarMensagem("contratosMessage","Dados do orçamento importados. Confira e edite as informações antes de salvar.","success");
@@ -1193,7 +1205,9 @@ function preencherContratoDoProjeto() {
   } else if(projeto.descricao) {
     const atual=$("contratoObjeto").value.trim();
     if(!atual)$("contratoObjeto").value=`Projeto: ${projeto.nome}\n${projeto.descricao}`;
+    if(!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=projeto.descricao;
   }
+  preencherEnderecoInstalacaoCliente();
   if(projeto.data_previsao&&!$("contratoPrazo").value)
     $("contratoPrazo").value="Previsão de conclusão: "+projeto.data_previsao.split("-").reverse().join("/");
 }
@@ -1207,7 +1221,7 @@ async function salvarContrato(e) {
   if(!Number.isFinite(valor)||valor<=0)return mostrarMensagem("contratosMessage","Informe um valor contratado válido.","error");
   const pid=$("contratoProjeto").value||null, projeto=listaProjetos.find(p=>p.id===pid);
   const oid=$("contratoOrcamento").value||null, orc=listaOrcamentos.find(o=>o.id===oid);
-  const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
+  const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),parcelas_pagamento:$("contratoParcelas").value.trim(),endereco_instalacao:$("contratoEnderecoInstalacao").value.trim(),especificacoes_projeto:$("contratoEspecificacoes").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
   const id=$("contratoId").value;
   const {error}=id?await db.from("contratos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id):await db.from("contratos").insert(reg);
   if(error)return mostrarMensagem("contratosMessage","Erro ao salvar contrato: "+error.message,"error");
@@ -1225,7 +1239,10 @@ function editarContrato(id) {
   $("contratoData").value=c.data_assinatura||dataLocalHoje();$("contratoValor").value=Number(c.valor_total||0);
   $("contratoPrazo").value=c.prazo_execucao||"";$("contratoGarantia").value=c.garantia||"";
   $("contratoStatus").value=c.status||"Ativo";$("contratoObjeto").value=c.objeto||"";
-  $("contratoPagamento").value=c.condicoes_pagamento||"";$("contratoCondicoes").value=c.condicoes||"";
+  $("contratoPagamento").value=c.condicoes_pagamento||"";$("contratoParcelas").value=c.parcelas_pagamento||"";
+  $("contratoEnderecoInstalacao").value=c.endereco_instalacao||c.cliente_endereco||"";
+  $("contratoEspecificacoes").value=c.especificacoes_projeto||"";
+  $("contratoCondicoes").value=c.condicoes||"";
   $("contratoObservacoes").value=c.observacoes||"";$("contratoSaveButton").textContent="Atualizar contrato";
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1267,8 +1284,10 @@ async function pdfContrato(id) {
   </div>
   <p class="intro">As partes acima identificadas celebram o presente contrato, que tem por objeto a fabricação e/ou fornecimento de móveis sob medida e os serviços relacionados descritos neste instrumento e no projeto/orçamento aprovado, mediante as condições seguintes.</p>
   ${bloco("CLÁUSULA 1 — DO OBJETO E ESCOPO",c.objeto||"Os móveis, ambientes, materiais, acabamentos e serviços serão aqueles descritos no projeto e no orçamento aprovados pelas partes, que integram este contrato como anexos, quando existentes.")}
+  ${c.endereco_instalacao?bloco("LOCAL DE ENTREGA E INSTALAÇÃO",c.endereco_instalacao):""}
+  ${c.especificacoes_projeto?bloco("ESPECIFICAÇÕES TÉCNICAS DO PROJETO",c.especificacoes_projeto):""}
   ${bloco("CLÁUSULA 2 — DO PROJETO, MEDIDAS E APROVAÇÃO", "A fabricação observará o projeto, as medidas, os materiais, as cores, os acabamentos e as especificações aprovadas pelo CONTRATANTE. Antes do início da fabricação, o CONTRATANTE deverá conferir e aprovar as informações apresentadas. Alterações solicitadas após a aprovação dependerão de análise da CONTRATADA e poderão alterar o preço e o prazo, mediante concordância entre as partes.")}
-  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}. Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
+  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}.${c.parcelas_pagamento?`<br><br><b>Detalhamento das parcelas:</b><br>${escaparHTML(c.parcelas_pagamento).replace(/\n/g,"<br>")}`:""} Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
   ${bloco("CLÁUSULA 4 — DO PRAZO DE EXECUÇÃO, ENTREGA E INSTALAÇÃO",(c.prazo_execucao?"Prazo acordado: "+c.prazo_execucao+". ":"O prazo será definido e confirmado entre as partes. ")+"A contagem deverá considerar a aprovação final do projeto, a realização da medição necessária, a confirmação dos pagamentos previstos e a disponibilização do local para entrega e instalação.")}
   ${bloco("CLÁUSULA 5 — DAS OBRIGAÇÕES DO CONTRATANTE", "Fornecer informações corretas; conferir e aprovar projeto, medidas, materiais e acabamentos; cumprir os pagamentos nas datas acordadas; garantir acesso ao local e condições adequadas para entrega e instalação; e informar previamente restrições do imóvel ou do condomínio. Serviços de alvenaria, elétrica, hidráulica, pintura ou adequações não descritos no objeto não estão incluídos no preço.")}
   ${bloco("CLÁUSULA 6 — DAS OBRIGAÇÕES DA CONTRATADA", "Executar o objeto conforme o projeto e as especificações aprovadas; utilizar materiais compatíveis com o que foi contratado; comunicar fatos que possam afetar prazo ou execução; e realizar a entrega e/ou instalação dos itens incluídos no escopo, observadas as condições deste contrato.")}
@@ -1278,7 +1297,7 @@ async function pdfContrato(id) {
   ${bloco("CLÁUSULA 10 — DO CANCELAMENTO E DA RESCISÃO", "Eventual cancelamento ou rescisão deverá ser comunicado por escrito. As consequências financeiras serão apuradas considerando os serviços efetivamente executados, materiais adquiridos ou personalizados e os direitos de ambas as partes, sempre respeitada a legislação aplicável, inclusive as normas de proteção do consumidor.")}
   ${bloco("CLÁUSULA 11 — DA PROTEÇÃO DE DADOS", "Os dados pessoais fornecidos pelas partes serão utilizados na medida necessária à execução deste contrato, ao cumprimento de obrigações legais e ao exercício regular de direitos, observada a legislação aplicável de proteção de dados.")}
   ${bloco("CLÁUSULA 12 — DAS DISPOSIÇÕES GERAIS E DO FORO", "Este instrumento, juntamente com o projeto e o orçamento aprovados, representa o acordo entre as partes quanto ao objeto contratado. Fica preservado o foro legalmente competente, inclusive o do domicílio do consumidor quando aplicável, conforme a legislação vigente.")}
-  <table class="dados"><tr><td>Projeto relacionado</td><td>${escaparHTML(c.projeto_nome||"Não informado")}</td></tr><tr><td>Orçamento relacionado</td><td>${escaparHTML(c.numero_orcamento||"Não informado")}</td></tr><tr><td>Data de assinatura</td><td>${dataBR(c.data_assinatura)}</td></tr><tr><td>Valor contratado</td><td><b>${moeda(c.valor_total)}</b></td></tr></table>
+  <table class="dados"><tr><td>Projeto relacionado</td><td>${escaparHTML(c.projeto_nome||"Não informado")}</td></tr>${c.endereco_instalacao?`<tr><td>Local de instalação</td><td>${escaparHTML(c.endereco_instalacao)}</td></tr>`:""}<tr><td>Orçamento relacionado</td><td>${escaparHTML(c.numero_orcamento||"Não informado")}</td></tr><tr><td>Data de assinatura</td><td>${dataBR(c.data_assinatura)}</td></tr><tr><td>Valor contratado</td><td><b>${moeda(c.valor_total)}</b></td></tr></table>
   ${c.observacoes?bloco("OBSERVAÇÕES E AJUSTES ESPECÍFICOS",c.observacoes):""}
   <p class="intro">E, por estarem de acordo, as partes assinam este instrumento, juntamente com os anexos aplicáveis, ficando cada uma com uma via.</p>
   <p style="text-align:right;margin-top:25px">${m?.cidade?escaparHTML(m.cidade)+(m?.estado?"/"+escaparHTML(m.estado):"")+", ":""}${dataBR(c.data_assinatura)}</p>
