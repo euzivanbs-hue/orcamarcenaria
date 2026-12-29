@@ -512,7 +512,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
   <section id="contratosSection" class="hidden">
     <div class="top-actions" style="margin-bottom:16px"><button class="secondary" onclick="voltarPainel()">← Painel principal</button></div>
     <div class="card">
-      <h2>📄 Contrato de Prestação de Serviços</h2><p>O documento utiliza os dados cadastrados do cliente e da marcenaria.</p>
+      <h2>📄 Contrato de Móveis Sob Medida</h2><p>Preencha os dados comerciais; o PDF incluirá cláusulas-padrão e os dados cadastrados do cliente e da marcenaria. Anexe o projeto e o orçamento aprovados ao documento final.</p>
       <div id="contratosMessage" class="message hidden"></div>
       <form id="contratoForm" onsubmit="salvarContrato(event)">
         <input type="hidden" id="contratoId">
@@ -1167,26 +1167,52 @@ async function pdfContrato(id) {
   const c=listaContratos.find(x=>x.id===id);if(!c)return;
   const {data:m,error}=await db.from("minha_marcenaria").select("*").eq("user_id",usuarioAtual.id).maybeSingle();
   if(error)return mostrarMensagem("contratosMessage","Erro ao carregar marcenaria: "+error.message,"error");
-  const nome=m?.nome_fantasia||"Minha Marcenaria";
+  const nome=m?.nome_fantasia||m?.razao_social||"Minha Marcenaria";
   const endereco=m?[m.logradouro,m.numero,m.complemento,m.bairro,m.cidade,m.estado,m.cep].filter(Boolean).join(", "):"";
-  const contato=m?[m.telefone,m.whatsapp,m.email].filter(Boolean).join(" | "):"";
-  const logo=m?.logo_url&&/^https?:\/\//i.test(m.logo_url)?`<img src="${escaparHTML(m.logo_url)}" style="max-width:110px;max-height:90px;object-fit:contain">`:"";
+  const contatos=m?[...new Set([m.telefone,m.whatsapp,m.email].filter(v=>String(v||"").trim()).map(v=>String(v).trim()))].join(" | "):"";
+  const logo=m?.logo_url&&/^https?:\/\//i.test(m.logo_url)?`<img src="${escaparHTML(m.logo_url)}" style="max-width:105px;max-height:85px;object-fit:contain">`:"";
   const dataBR=v=>v?String(v).slice(0,10).split("-").reverse().join("/"):"-";
+  const moeda=v=>formatarMoeda(Number(v||0));
+  const bloco=(titulo,conteudo)=>`<section class="clausula"><h3>${titulo}</h3><p>${escaparHTML(conteudo||"-").replace(/\n/g,"<br>")}</p></section>`;
   const w=window.open("","_blank");if(!w)return mostrarMensagem("contratosMessage","Permita pop-ups para gerar o contrato.","error");
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contrato ${escaparHTML(c.numero_contrato)}</title>
-  <style>body{font-family:Arial;color:#222;padding:30px;line-height:1.6}h1,h2{color:#806515}.cab{display:flex;gap:18px;align-items:center;border-bottom:2px solid #9b7a20;padding-bottom:16px}.cab p{font-size:12px;margin:3px 0}.titulo{text-align:center;margin:28px 0}.bloco{margin:18px 0;text-align:justify;white-space:pre-wrap}.assinaturas{display:flex;gap:50px;margin-top:90px;text-align:center}.assinaturas div{width:50%;border-top:1px solid #333;padding-top:8px}@media print{body{padding:12px}}</style></head><body>
-  <div class="cab">${logo}<div><h1>${escaparHTML(nome)}</h1>${m?.razao_social?`<p>${escaparHTML(m.razao_social)}</p>`:""}${m?.documento?`<p>CPF/CNPJ: ${escaparHTML(m.documento)}</p>`:""}${contato?`<p>${escaparHTML(contato)}</p>`:""}${endereco?`<p>${escaparHTML(endereco)}</p>`:""}</div></div>
-  <div class="titulo"><h2>CONTRATO DE PRESTAÇÃO DE SERVIÇOS</h2><b>Nº ${escaparHTML(c.numero_contrato)}</b></div>
-  <p><b>CONTRATANTE:</b> ${escaparHTML(c.cliente_nome)}, CPF/CNPJ: ${escaparHTML(c.cliente_documento||"-")}. ${c.cliente_endereco?"Endereço: "+escaparHTML(c.cliente_endereco)+".":""} ${c.cliente_telefone?"Contato: "+escaparHTML(c.cliente_telefone)+".":""}</p>
-  <p><b>CONTRATADA:</b> ${escaparHTML(nome)}${m?.documento?", CPF/CNPJ: "+escaparHTML(m.documento):""}${endereco?", com endereço em "+escaparHTML(endereco):""}.</p>
-  <div class="bloco"><b>CLÁUSULA 1 — DO OBJETO</b><br>${escaparHTML(c.objeto||"-")}</div>
-  <div class="bloco"><b>CLÁUSULA 2 — DO VALOR E PAGAMENTO</b><br>Valor total: <b>${formatarMoeda(c.valor_total)}</b>. Condições: ${escaparHTML(c.condicoes_pagamento||"-")}.</div>
-  <div class="bloco"><b>CLÁUSULA 3 — DO PRAZO</b><br>${escaparHTML(c.prazo_execucao||"Prazo a ser definido entre as partes.")}</div>
-  <div class="bloco"><b>CLÁUSULA 4 — DA GARANTIA</b><br>${escaparHTML(c.garantia||"A garantia observará a legislação aplicável.")}</div>
-  <div class="bloco"><b>CLÁUSULA 5 — DAS CONDIÇÕES E RESPONSABILIDADES</b><br>${escaparHTML(c.condicoes||"As partes comprometem-se a cumprir as condições acordadas e comunicar previamente eventuais alterações.")}</div>
-  ${c.numero_orcamento?`<p><b>Orçamento:</b> ${escaparHTML(c.numero_orcamento)}</p>`:""}${c.projeto_nome?`<p><b>Projeto:</b> ${escaparHTML(c.projeto_nome)}</p>`:""}${c.observacoes?`<div class="bloco"><b>OBSERVAÇÕES</b><br>${escaparHTML(c.observacoes)}</div>`:""}
-  <p>As partes declaram que leram e concordam com as condições deste instrumento.</p><p style="text-align:right;margin-top:35px">Data: ${dataBR(c.data_assinatura)}</p>
-  <div class="assinaturas"><div>CONTRATANTE<br>${escaparHTML(c.cliente_nome)}<br>${escaparHTML(c.cliente_documento||"")}</div><div>CONTRATADA<br>${escaparHTML(nome)}<br>${escaparHTML(m?.documento||"")}</div></div>
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contrato ${escaparHTML(c.numero_contrato)}</title>
+  <style>
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#252525;margin:0;padding:28px 38px;font-size:11.5pt;line-height:1.55}
+  .cab{display:flex;gap:18px;align-items:center;border-bottom:3px solid #b08d36;padding-bottom:14px}.cab h1{font-size:19pt;margin:0 0 4px;color:#242424}.cab p{font-size:9pt;margin:2px 0;color:#555}
+  .titulo{text-align:center;margin:25px 0 20px}.titulo h2{font-size:15pt;letter-spacing:.4px;margin:0 0 5px;color:#806515}.titulo p{margin:0;font-size:10pt}
+  .partes{border:1px solid #ccc;border-radius:5px;padding:12px 14px;margin:16px 0}.partes p{margin:5px 0}.intro{text-align:justify}
+  .clausula{margin:15px 0;page-break-inside:avoid}.clausula h3{font-size:11pt;margin:0 0 5px;color:#6e5718}.clausula p{margin:0;text-align:justify;white-space:normal}
+  .dados{border-collapse:collapse;width:100%;margin:12px 0}.dados td{border:1px solid #ccc;padding:7px 9px}.dados td:first-child{font-weight:bold;width:32%;background:#f7f5ef}
+  .assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:42px;margin-top:65px;text-align:center;page-break-inside:avoid}.linha{border-top:1px solid #333;padding-top:8px;min-height:60px}.testemunhas{margin-top:45px;page-break-inside:avoid}.testemunhas h3{font-size:10pt}.testemunhas-grid{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:38px}.testemunha{border-top:1px solid #333;padding-top:7px;font-size:9pt}
+  .rodape{margin-top:22px;padding-top:8px;border-top:1px solid #ddd;color:#666;font-size:8pt;text-align:center}
+  @page{size:A4;margin:15mm}@media print{body{padding:0}.no-print{display:none}}
+  </style></head><body>
+  <header class="cab">${logo}<div><h1>${escaparHTML(nome)}</h1>${m?.razao_social&&m.razao_social!==nome?`<p>${escaparHTML(m.razao_social)}</p>`:""}${m?.documento?`<p>CPF/CNPJ: ${escaparHTML(m.documento)}</p>`:""}${contatos?`<p>${escaparHTML(contatos)}</p>`:""}${endereco?`<p>${escaparHTML(endereco)}</p>`:""}</div></header>
+  <div class="titulo"><h2>CONTRATO DE COMPRA E VENDA DE MÓVEIS SOB MEDIDA E PRESTAÇÃO DE SERVIÇOS</h2><p><b>Contrato nº ${escaparHTML(c.numero_contrato)}</b></p></div>
+  <div class="partes">
+    <p><b>CONTRATANTE:</b> ${escaparHTML(c.cliente_nome)}, CPF/CNPJ: ${escaparHTML(c.cliente_documento||"não informado")}.${c.cliente_endereco?` Endereço: ${escaparHTML(c.cliente_endereco)}.`:""}${c.cliente_telefone?` Telefone: ${escaparHTML(c.cliente_telefone)}.`:""}${c.cliente_email?` E-mail: ${escaparHTML(c.cliente_email)}.`:""}</p>
+    <p><b>CONTRATADA:</b> ${escaparHTML(nome)}${m?.documento?`, CPF/CNPJ: ${escaparHTML(m.documento)}`:""}${endereco?`, com endereço em ${escaparHTML(endereco)}`:""}${contatos?`. Contato: ${escaparHTML(contatos)}`:""}.</p>
+  </div>
+  <p class="intro">As partes acima identificadas celebram o presente contrato, que tem por objeto a fabricação e/ou fornecimento de móveis sob medida e os serviços relacionados descritos neste instrumento e no projeto/orçamento aprovado, mediante as condições seguintes.</p>
+  ${bloco("CLÁUSULA 1 — DO OBJETO E ESCOPO",c.objeto||"Os móveis, ambientes, materiais, acabamentos e serviços serão aqueles descritos no projeto e no orçamento aprovados pelas partes, que integram este contrato como anexos, quando existentes.")}
+  ${bloco("CLÁUSULA 2 — DO PROJETO, MEDIDAS E APROVAÇÃO", "A fabricação observará o projeto, as medidas, os materiais, as cores, os acabamentos e as especificações aprovadas pelo CONTRATANTE. Antes do início da fabricação, o CONTRATANTE deverá conferir e aprovar as informações apresentadas. Alterações solicitadas após a aprovação dependerão de análise da CONTRATADA e poderão alterar o preço e o prazo, mediante concordância entre as partes.")}
+  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}. Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
+  ${bloco("CLÁUSULA 4 — DO PRAZO DE EXECUÇÃO, ENTREGA E INSTALAÇÃO",(c.prazo_execucao?"Prazo acordado: "+c.prazo_execucao+". ":"O prazo será definido e confirmado entre as partes. ")+"A contagem deverá considerar a aprovação final do projeto, a realização da medição necessária, a confirmação dos pagamentos previstos e a disponibilização do local para entrega e instalação.")}
+  ${bloco("CLÁUSULA 5 — DAS OBRIGAÇÕES DO CONTRATANTE", "Fornecer informações corretas; conferir e aprovar projeto, medidas, materiais e acabamentos; cumprir os pagamentos nas datas acordadas; garantir acesso ao local e condições adequadas para entrega e instalação; e informar previamente restrições do imóvel ou do condomínio. Serviços de alvenaria, elétrica, hidráulica, pintura ou adequações não descritos no objeto não estão incluídos no preço.")}
+  ${bloco("CLÁUSULA 6 — DAS OBRIGAÇÕES DA CONTRATADA", "Executar o objeto conforme o projeto e as especificações aprovadas; utilizar materiais compatíveis com o que foi contratado; comunicar fatos que possam afetar prazo ou execução; e realizar a entrega e/ou instalação dos itens incluídos no escopo, observadas as condições deste contrato.")}
+  ${bloco("CLÁUSULA 7 — DA ENTREGA, INSTALAÇÃO E CONFERÊNCIA", "A entrega e a instalação serão realizadas conforme o escopo contratado e as condições de acesso ao local. As partes deverão registrar eventuais pendências ou ajustes identificados na conferência. A existência de pendência deverá ser comunicada à CONTRATADA para avaliação e encaminhamento, sem afastar os direitos assegurados pela legislação aplicável.")}
+  ${bloco("CLÁUSULA 8 — DA GARANTIA E ASSISTÊNCIA","Serão observadas as garantias legais previstas na legislação de proteção ao consumidor e, quando oferecida, a garantia contratual informada pela CONTRATADA. "+(c.garantia?"Condição adicional de garantia informada para este contrato: "+c.garantia+". ":"")+"A garantia não afasta a análise das causas de eventual defeito e não cobre danos decorrentes de mau uso, falta de conservação, umidade, intervenção de terceiros ou situações externas, quando comprovadamente não relacionadas a vício do produto ou serviço.")}
+  ${bloco("CLÁUSULA 9 — DAS ALTERAÇÕES, IMPREVISTOS E COMUNICAÇÕES","Qualquer alteração de escopo, material, medida, preço ou prazo deverá ser comunicada e aprovada pelas partes, preferencialmente por escrito. Imprevistos que afetem a execução deverão ser informados assim que identificados, com indicação das providências necessárias. "+(c.condicoes?"Condições específicas acordadas: "+c.condicoes:""))}
+  ${bloco("CLÁUSULA 10 — DO CANCELAMENTO E DA RESCISÃO", "Eventual cancelamento ou rescisão deverá ser comunicado por escrito. As consequências financeiras serão apuradas considerando os serviços efetivamente executados, materiais adquiridos ou personalizados e os direitos de ambas as partes, sempre respeitada a legislação aplicável, inclusive as normas de proteção do consumidor.")}
+  ${bloco("CLÁUSULA 11 — DA PROTEÇÃO DE DADOS", "Os dados pessoais fornecidos pelas partes serão utilizados na medida necessária à execução deste contrato, ao cumprimento de obrigações legais e ao exercício regular de direitos, observada a legislação aplicável de proteção de dados.")}
+  ${bloco("CLÁUSULA 12 — DAS DISPOSIÇÕES GERAIS E DO FORO", "Este instrumento, juntamente com o projeto e o orçamento aprovados, representa o acordo entre as partes quanto ao objeto contratado. Fica preservado o foro legalmente competente, inclusive o do domicílio do consumidor quando aplicável, conforme a legislação vigente.")}
+  <table class="dados"><tr><td>Projeto relacionado</td><td>${escaparHTML(c.projeto_nome||"Não informado")}</td></tr><tr><td>Orçamento relacionado</td><td>${escaparHTML(c.numero_orcamento||"Não informado")}</td></tr><tr><td>Data de assinatura</td><td>${dataBR(c.data_assinatura)}</td></tr><tr><td>Valor contratado</td><td><b>${moeda(c.valor_total)}</b></td></tr></table>
+  ${c.observacoes?bloco("OBSERVAÇÕES E AJUSTES ESPECÍFICOS",c.observacoes):""}
+  <p class="intro">E, por estarem de acordo, as partes assinam este instrumento, juntamente com os anexos aplicáveis, ficando cada uma com uma via.</p>
+  <p style="text-align:right;margin-top:25px">${m?.cidade?escaparHTML(m.cidade)+(m?.estado?"/"+escaparHTML(m.estado):"")+", ":""}${dataBR(c.data_assinatura)}</p>
+  <div class="assinaturas"><div class="linha"><b>CONTRATANTE</b><br>${escaparHTML(c.cliente_nome)}<br>CPF/CNPJ: ${escaparHTML(c.cliente_documento||"não informado")}</div><div class="linha"><b>CONTRATADA</b><br>${escaparHTML(nome)}<br>CPF/CNPJ: ${escaparHTML(m?.documento||"não informado")}</div></div>
+  <div class="testemunhas"><h3>TESTEMUNHAS</h3><div class="testemunhas-grid"><div class="testemunha">1. Nome: __________________________________<br>CPF: _____________________________________</div><div class="testemunha">2. Nome: __________________________________<br>CPF: _____________________________________</div></div></div>
+  <div class="rodape">Documento gerado pelo OrçaMarcenaria. Recomenda-se anexar o projeto e o orçamento aprovados e revisar as condições específicas antes da assinatura.</div>
   <script>window.onload=()=>window.print();<\/script></body></html>`);
   w.document.close();
 }
