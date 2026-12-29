@@ -491,7 +491,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <div class="grid">
           <div><label>Nome do projeto *</label><input id="projetoNome" required placeholder="Ex.: Cozinha planejada"></div>
           <div><label>Cliente *</label><select id="projetoCliente" required><option value="">Selecione um cliente</option></select></div>
-          <div><label>Orçamento relacionado</label><select id="projetoOrcamento"><option value="">Nenhum orçamento</option></select></div>
+          <div><label>Orçamento relacionado</label><select id="projetoOrcamento" onchange="preencherProjetoDoOrcamento()"><option value="">Nenhum orçamento</option></select></div>
           <div><label>Status</label><select id="projetoStatus"><option>Em planejamento</option><option>Aguardando aprovação</option><option>Aguardando materiais</option><option>Em fabricação</option><option>Em instalação</option><option>Concluído</option><option>Cancelado</option></select></div>
           <div><label>Data de início</label><input id="projetoDataInicio" type="date"></div>
           <div><label>Previsão de conclusão</label><input id="projetoDataPrevisao" type="date"></div>
@@ -519,16 +519,17 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <div class="grid">
           <div><label>Número do contrato</label><input id="contratoNumero" placeholder="Gerado automaticamente"></div>
           <div><label>Cliente *</label><select id="contratoCliente" required><option value="">Selecione um cliente</option></select></div>
-          <div><label>Projeto relacionado</label><select id="contratoProjeto"><option value="">Nenhum projeto</option></select></div>
-          <div><label>Orçamento relacionado</label><select id="contratoOrcamento"><option value="">Nenhum orçamento</option></select></div>
+          <div><label>Projeto relacionado</label><select id="contratoProjeto" onchange="preencherContratoDoProjeto()"><option value="">Nenhum projeto</option></select></div>
+          <div><label>Orçamento relacionado</label><select id="contratoOrcamento" onchange="preencherContratoDoOrcamento()"><option value="">Nenhum orçamento</option></select></div>
           <div><label>Data de assinatura</label><input id="contratoData" type="date" required></div>
           <div><label>Valor total contratado (R$) *</label><input id="contratoValor" type="number" min="0.01" step="0.01" required></div>
           <div><label>Prazo de execução/entrega</label><input id="contratoPrazo" placeholder="Ex.: 30 dias úteis após medição final"></div>
           <div><label>Garantia</label><input id="contratoGarantia" placeholder="Ex.: 90 dias para montagem"></div>
           <div><label>Status</label><select id="contratoStatus"><option>Ativo</option><option>Concluído</option><option>Cancelado</option></select></div>
         </div>
-        <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="3" required placeholder="Descreva os móveis, ambientes, materiais e serviços"></textarea>
-        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="2" required placeholder="Ex.: 50% de entrada e saldo na entrega"></textarea>
+        <div class="message" style="display:block;margin:10px 0">Dica: selecione um orçamento para importar automaticamente cliente, valor, prazo, pagamento e itens. Se houver um projeto vinculado, ele também poderá ser associado. Todos os campos importados continuam editáveis.</div>
+        <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="5" required placeholder="Os itens e serviços do orçamento selecionado serão descritos aqui. Você poderá editar o texto."></textarea>
+        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="3" required placeholder="Condições do orçamento selecionado; confira valores e vencimentos antes de salvar."></textarea>
         <label>Condições e responsabilidades</label><textarea id="contratoCondicoes" rows="4" placeholder="Medição, alterações, acesso ao local e responsabilidades"></textarea>
         <label>Observações / cláusulas adicionais</label><textarea id="contratoObservacoes" rows="3"></textarea>
         <div class="form-actions"><button type="submit" id="contratoSaveButton">Salvar contrato</button><button type="button" class="secondary" onclick="limparContrato()">Limpar</button></div>
@@ -1068,6 +1069,23 @@ async function carregarProjetos() {
   if (!$("projetoDataInicio").value) $("projetoDataInicio").value=dataLocalHoje();
   filtrarProjetos();
 }
+async function preencherProjetoDoOrcamento() {
+  const oid=$("projetoOrcamento").value;
+  if(!oid)return;
+  const orc=listaOrcamentos.find(o=>o.id===oid);
+  if(!orc)return;
+  if(orc.cliente_id)$("projetoCliente").value=orc.cliente_id;
+  if(orc.valor_total!==undefined&&orc.valor_total!==null)$("projetoValor").value=Number(orc.valor_total).toFixed(2);
+  if(orc.descricao&&!$("projetoDescricao").value.trim())$("projetoDescricao").value=orc.descricao;
+  const {data:itens,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",oid).eq("user_id",usuarioAtual.id);
+  if(!error&&(itens||[]).length) {
+    const resumo=itens.map(i=>`• ${i.descricao||"Item"} — ${Number(i.quantidade||0)}${i.unidade?" "+i.unidade:""}`).join("\n");
+    const atual=$("projetoDescricao").value.trim();
+    if(!atual.includes("Itens do orçamento:"))$("projetoDescricao").value=[atual,`Itens do orçamento:\n${resumo}`].filter(Boolean).join("\n\n");
+  }
+  mostrarMensagem("projetosMessage","Dados do orçamento importados para o projeto. Confira antes de salvar.","success");
+}
+
 async function salvarProjeto(e) {
   e.preventDefault();
   if (!usuarioAtual) return mostrarMensagem("projetosMessage","Sessão não identificada. Entre novamente.","error");
@@ -1126,6 +1144,60 @@ async function carregarContratos() {
   $("contratoOrcamento").innerHTML='<option value="">Nenhum orçamento</option>'+listaOrcamentos.map(o=>`<option value="${o.id}">${escaparHTML(o.numero_orcamento||"Orçamento")} — ${escaparHTML(o.cliente_nome||"")}</option>`).join("");
   if(!$("contratoData").value)$("contratoData").value=dataLocalHoje();filtrarContratos();
 }
+// Integração Orçamento → Projeto → Contrato. Os dados são copiados para o contrato
+// como uma fotografia do acordo no momento da criação; depois podem ser editados.
+async function preencherContratoDoOrcamento() {
+  const oid=$("contratoOrcamento").value;
+  if(!oid)return;
+  const orc=listaOrcamentos.find(o=>o.id===oid);
+  if(!orc)return;
+  if(orc.cliente_id) $("contratoCliente").value=orc.cliente_id;
+  if(orc.valor_total!==undefined&&orc.valor_total!==null) $("contratoValor").value=Number(orc.valor_total).toFixed(2);
+  if(orc.prazo_entrega) $("contratoPrazo").value=orc.prazo_entrega;
+  if(orc.condicoes_pagamento) $("contratoPagamento").value=orc.condicoes_pagamento;
+
+  const projetoVinculado=listaProjetos.find(p=>p.orcamento_id===oid);
+  if(projetoVinculado) $("contratoProjeto").value=projetoVinculado.id;
+
+  let linhas=[];
+  const {data:itens,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",oid).eq("user_id",usuarioAtual.id);
+  if(error) {
+    mostrarMensagem("contratosMessage","Orçamento carregado, mas não foi possível importar os itens: "+error.message,"error");
+  } else {
+    linhas=(itens||[]).map(i=>{
+      const qtd=Number(i.quantidade||0), unidade=i.unidade?" "+i.unidade:"";
+      return `• ${i.descricao||"Item"} — ${qtd}${unidade} × ${formatarMoeda(i.valor_unitario)} = ${formatarMoeda(i.valor_total??qtd*Number(i.valor_unitario||0))}`;
+    });
+  }
+  const partes=[];
+  partes.push(`Referência: orçamento ${orc.numero_orcamento||""}`.trim());
+  if(orc.descricao)partes.push(`Descrição: ${orc.descricao}`);
+  if(projetoVinculado?.descricao)partes.push(`Projeto: ${projetoVinculado.descricao}`);
+  if(linhas.length)partes.push("Itens e serviços:\n"+linhas.join("\n"));
+  if(!linhas.length&&!orc.descricao&&!projetoVinculado?.descricao)partes.push("Descrever os móveis, materiais, acabamentos, medidas e serviços conforme orçamento aprovado.");
+  $("contratoObjeto").value=partes.join("\n\n");
+  mostrarMensagem("contratosMessage","Dados do orçamento importados. Confira e edite as informações antes de salvar.","success");
+}
+
+function preencherContratoDoProjeto() {
+  const pid=$("contratoProjeto").value;
+  if(!pid)return;
+  const projeto=listaProjetos.find(p=>p.id===pid);
+  if(!projeto)return;
+  if(projeto.cliente_id)$("contratoCliente").value=projeto.cliente_id;
+  if(projeto.valor_previsto!==undefined&&projeto.valor_previsto!==null&&Number(projeto.valor_previsto)>0&& !$("contratoValor").value)
+    $("contratoValor").value=Number(projeto.valor_previsto).toFixed(2);
+  if(projeto.orcamento_id) {
+    $("contratoOrcamento").value=projeto.orcamento_id;
+    preencherContratoDoOrcamento();
+  } else if(projeto.descricao) {
+    const atual=$("contratoObjeto").value.trim();
+    if(!atual)$("contratoObjeto").value=`Projeto: ${projeto.nome}\n${projeto.descricao}`;
+  }
+  if(projeto.data_previsao&&!$("contratoPrazo").value)
+    $("contratoPrazo").value="Previsão de conclusão: "+projeto.data_previsao.split("-").reverse().join("/");
+}
+
 async function salvarContrato(e) {
   e.preventDefault();
   if(!usuarioAtual)return mostrarMensagem("contratosMessage","Sessão não identificada. Entre novamente.","error");
