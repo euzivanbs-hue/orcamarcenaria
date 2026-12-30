@@ -416,6 +416,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     <p>Registre pagamentos recebidos pela sua marcenaria.</p>
 
     <form id="reciboForm" onsubmit="salvarRecibo(event)">
+      <input type="hidden" id="reciboId" value="">
 
       <label>Cliente</label>
       <select id="reciboCliente" required>
@@ -465,8 +466,11 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         placeholder="Informações adicionais"
       ></textarea>
 
-      <button type="submit" class="primary">
+      <button type="submit" class="primary" id="reciboSalvarBtn">
         Salvar recibo
+      </button>
+      <button type="button" class="secondary hidden" id="reciboCancelarEdicao" onclick="cancelarEdicaoRecibo()">
+        Cancelar edição
       </button>
 
     </form>
@@ -1591,6 +1595,9 @@ async function carregarRecibos() {
           <p><b>Valor:</b> ${formatarMoeda(r.valor)}</p>
           <p><b>Data:</b> ${escaparHTML(r.data_recebimento)}</p>
 
+          <button class="small" onclick="editarRecibo('${r.id}')">
+            ✏️ Editar
+          </button>
           <button class="small" onclick="pdfRecibo('${r.id}')">
             📄 Gerar PDF
           </button>
@@ -1934,73 +1941,86 @@ async function carregarRecibos() {
 }
 async function salvarRecibo(e) {
   e.preventDefault();
-
   if (!usuarioAtual) return;
 
+  const reciboId = $("reciboId").value;
   const clienteId = $("reciboCliente").value;
   const cliente = listaClientes.find(c => c.id === clienteId);
-
-  if (!cliente) {
-    return mostrarMensagem(
-      "recibosMessage",
-      "Selecione um cliente cadastrado.",
-      "error"
-    );
-  }
+  if (!cliente) return mostrarMensagem("recibosMessage", "Selecione um cliente cadastrado.", "error");
 
   const valor = Number($("reciboValor").value);
-
-  if (!Number.isFinite(valor) || valor <= 0) {
-    return mostrarMensagem(
-      "recibosMessage",
-      "Informe um valor válido para o recebimento.",
-      "error"
-    );
-  }
+  if (!Number.isFinite(valor) || valor <= 0) return mostrarMensagem("recibosMessage", "Informe um valor válido para o recebimento.", "error");
 
   const orcamentoId = $("reciboOrcamento").value;
   const orcamento = listaOrcamentos.find(o => o.id === orcamentoId);
-
   const recibo = {
     user_id: usuarioAtual.id,
-    numero_recibo: "REC-" + Date.now(),
     cliente_nome: cliente.nome,
     cliente_documento: cliente.documento || "",
     cliente_telefone: cliente.telefone || "",
     valor: valor,
-valor_extenso: valorPorExtenso(valor),
-descricao: $("reciboDescricao").value.trim(),
+    valor_extenso: valorPorExtenso(valor),
+    descricao: $("reciboDescricao").value.trim(),
     forma_pagamento: $("reciboFormaPagamento").value,
     data_recebimento: $("reciboData").value || dataLocalHoje(),
     numero_orcamento: orcamento?.numero_orcamento || null,
     observacoes: $("reciboObservacoes").value.trim()
   };
 
-  const { data, error } = await db
-    .from("recibos")
-    .insert(recibo)
-    .select()
-    .single();
-
-  if (error) {
-    return mostrarMensagem(
-      "recibosMessage",
-      "Erro ao salvar recibo: " + error.message,
-      "error"
-    );
+  let resultado;
+  if (reciboId) {
+    resultado = await db.from("recibos").update(recibo)
+      .eq("id", reciboId).eq("user_id", usuarioAtual.id).select().single();
+  } else {
+    recibo.numero_recibo = "REC-" + Date.now();
+    resultado = await db.from("recibos").insert(recibo).select().single();
   }
 
-  $("reciboForm").reset();
-  $("reciboData").value = dataLocalHoje();
+  const { data, error } = resultado;
+  if (error) return mostrarMensagem("recibosMessage", "Erro ao salvar recibo: " + error.message, "error");
 
-  mostrarMensagem(
-    "recibosMessage",
-    "Recibo " + data.numero_recibo + " cadastrado com sucesso!"
-  );
-
+  cancelarEdicaoRecibo();
+  mostrarMensagem("recibosMessage", reciboId
+    ? "Recibo " + data.numero_recibo + " atualizado com sucesso!"
+    : "Recibo " + data.numero_recibo + " cadastrado com sucesso!");
   await carregarRecibos();
 }
-  
+
+async function editarRecibo(id) {
+  if (!usuarioAtual) return;
+  const { data: recibo, error } = await db.from("recibos").select("*")
+    .eq("id", id).eq("user_id", usuarioAtual.id).single();
+  if (error || !recibo) return mostrarMensagem("recibosMessage", "Não foi possível carregar o recibo para edição.", "error");
+
+  const cliente = listaClientes.find(c => c.nome === recibo.cliente_nome &&
+    (c.documento || "") === (recibo.cliente_documento || "")) ||
+    listaClientes.find(c => c.nome === recibo.cliente_nome);
+  if (!cliente) return mostrarMensagem("recibosMessage", "O cliente deste recibo não foi encontrado. Verifique o cadastro antes de editar.", "error");
+
+  $("reciboId").value = recibo.id;
+  $("reciboCliente").value = cliente.id;
+  $("reciboValor").value = Number(recibo.valor || 0).toFixed(2);
+  $("reciboData").value = recibo.data_recebimento || dataLocalHoje();
+  $("reciboFormaPagamento").value = recibo.forma_pagamento || "";
+  $("reciboDescricao").value = recibo.descricao || "";
+  $("reciboObservacoes").value = recibo.observacoes || "";
+  const orcamento = listaOrcamentos.find(o => o.numero_orcamento === recibo.numero_orcamento);
+  $("reciboOrcamento").value = orcamento ? orcamento.id : "";
+  $("reciboSalvarBtn").textContent = "Salvar alterações";
+  $("reciboCancelarEdicao").classList.remove("hidden");
+  $("recibosMessage").innerHTML = '<p style="color:#b8860b">Editando recibo ' + escaparHTML(recibo.numero_recibo) + '. O número original será mantido.</p>';
+  $("reciboForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicaoRecibo() {
+  if (!( $("reciboForm") )) return;
+  $("reciboForm").reset();
+  $("reciboId").value = "";
+  $("reciboData").value = dataLocalHoje();
+  $("reciboSalvarBtn").textContent = "Salvar recibo";
+  $("reciboCancelarEdicao").classList.add("hidden");
+}
+
 function filtrarOrcamentos(){
  const b=($("orcamentoBusca")?.value||"").toLowerCase().trim(),a=listaOrcamentos.filter(o=>[o.numero_orcamento,o.cliente_nome,o.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
  $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td><button class="small" onclick="editarOrcamento('${o.id}')">Editar</button><button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
