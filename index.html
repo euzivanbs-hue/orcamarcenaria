@@ -501,7 +501,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
           <div><label>Previsão de conclusão</label><input id="projetoDataPrevisao" type="date"></div>
           <div><label>Valor previsto (R$)</label><input id="projetoValor" type="number" min="0" step="0.01" value="0"></div>
         </div>
-        <label>Descrição / especificações</label><textarea id="projetoDescricao" rows="3" placeholder="Ambientes, medidas, acabamentos e detalhes"></textarea>
+        <label>Descrição / especificações técnicas</label><textarea id="projetoDescricao" rows="4" placeholder="Descreva o móvel e suas especificações: medidas (L × A × P), MDF e espessura, cores, quantidade de portas e gavetas, ferragens, puxadores e acabamentos."></textarea>
         <label>Observações internas</label><textarea id="projetoObservacoes" rows="2"></textarea>
         <div class="form-actions"><button type="submit" id="projetoSaveButton">Salvar projeto</button><button type="button" class="secondary" onclick="limparProjeto()">Limpar</button></div>
       </form>
@@ -535,7 +535,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
         <label>Especificações do projeto (medidas, MDF, cores, espessuras e acabamentos)</label><textarea id="contratoEspecificacoes" rows="3" placeholder="Informe medidas, materiais, cores, espessuras, ferragens e acabamentos aprovados."></textarea>
         <div class="message" style="display:block;margin:10px 0">Dica: selecione um orçamento para importar automaticamente cliente, valor, prazo, pagamento e itens. Se houver um projeto vinculado, ele também poderá ser associado. Todos os campos importados continuam editáveis.</div>
         <label>Objeto do contrato / serviços contratados *</label><textarea id="contratoObjeto" rows="5" required placeholder="Os itens e serviços do orçamento selecionado serão descritos aqui. Você poderá editar o texto."></textarea>
-        <label>Condições de pagamento *</label><textarea id="contratoPagamento" rows="3" required placeholder="Ex.: 50% na entrada e 50% na entrega."></textarea>
+        <label>Condições gerais de pagamento</label><textarea id="contratoPagamento" rows="3" placeholder="Use este campo para observações gerais. Quando houver parcelas cadastradas abaixo, o contrato exibirá o detalhamento das parcelas como referência principal."></textarea>
         <div class="card" style="background:#faf8f1;border:1px solid #d8c79b;margin:14px 0;padding:14px">
           <h3 style="margin:0 0 8px">Plano de pagamento</h3>
           <p style="font-size:13px;color:#666;margin:0 0 12px">Adicione quantas parcelas precisar. Cada parcela pode ser calculada por percentual do contrato ou por valor fixo. A soma precisa corresponder ao valor total.</p>
@@ -1145,6 +1145,22 @@ async function carregarProjetos() {
   if (!$("projetoDataInicio").value) $("projetoDataInicio").value=dataLocalHoje();
   filtrarProjetos();
 }
+function formatarQuantidadeUnidade(quantidade, unidade) {
+  const qtd=Number(quantidade||0);
+  const un=String(unidade||"").trim();
+  const qtdTexto=qtd.toLocaleString("pt-BR",{maximumFractionDigits:3});
+  // Evita saídas como "1 1" quando um número foi digitado por engano no campo Unidade.
+  if(!un || /^\d+(?:[.,]\d+)?$/.test(un)) return qtdTexto;
+  return `${qtdTexto} ${un}`;
+}
+function obterEspecificacoesProjeto(projeto) {
+  let texto=String(projeto?.descricao||"").split(/\n\s*Itens do orçamento:/i)[0].trim();
+  const nome=String(projeto?.nome||"").trim();
+  // Não trata apenas o nome do projeto como se fossem especificações técnicas completas.
+  if(nome && texto.toLocaleLowerCase()===nome.toLocaleLowerCase()) return "";
+  return texto;
+}
+
 async function preencherProjetoDoOrcamento() {
   const oid=$("projetoOrcamento").value;
   if(!oid)return;
@@ -1155,7 +1171,7 @@ async function preencherProjetoDoOrcamento() {
   if(orc.descricao&&!$("projetoDescricao").value.trim())$("projetoDescricao").value=orc.descricao;
   const {data:itens,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",oid).eq("user_id",usuarioAtual.id);
   if(!error&&(itens||[]).length) {
-    const resumo=itens.map(i=>`• ${i.descricao||"Item"} — ${Number(i.quantidade||0)}${i.unidade?" "+i.unidade:""}`).join("\n");
+    const resumo=itens.map(i=>`• ${i.descricao||"Item"} — ${formatarQuantidadeUnidade(i.quantidade,i.unidade)}`).join("\n");
     const atual=$("projetoDescricao").value.trim();
     if(!atual.includes("Itens do orçamento:"))$("projetoDescricao").value=[atual,`Itens do orçamento:\n${resumo}`].filter(Boolean).join("\n\n");
   }
@@ -1251,8 +1267,8 @@ async function preencherContratoDoOrcamento() {
     mostrarMensagem("contratosMessage","Orçamento carregado, mas não foi possível importar os itens: "+error.message,"error");
   } else {
     linhas=(itens||[]).map(i=>{
-      const qtd=Number(i.quantidade||0), unidade=i.unidade?" "+i.unidade:"";
-      return `• ${i.descricao||"Item"} — ${qtd}${unidade} × ${formatarMoeda(i.valor_unitario)} = ${formatarMoeda(i.valor_total??qtd*Number(i.valor_unitario||0))}`;
+      const qtd=Number(i.quantidade||0);
+      return `• ${i.descricao||"Item"} — ${formatarQuantidadeUnidade(qtd,i.unidade)} × ${formatarMoeda(i.valor_unitario)} = ${formatarMoeda(i.valor_total??qtd*Number(i.valor_unitario||0))}`;
     });
   }
   const partes=[];
@@ -1260,7 +1276,7 @@ async function preencherContratoDoOrcamento() {
   if(orc.descricao)partes.push(`Descrição: ${orc.descricao}`);
   if(projetoVinculado?.descricao)partes.push(`Projeto: ${projetoVinculado.descricao}`);
   if(linhas.length)partes.push("Itens e serviços:\n"+linhas.join("\n"));
-  if(projetoVinculado?.descricao&&!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=projetoVinculado.descricao;
+  const especificacoes=obterEspecificacoesProjeto(projetoVinculado);if(especificacoes&&!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=especificacoes;
   preencherEnderecoInstalacaoCliente();
   if(!linhas.length&&!orc.descricao&&!projetoVinculado?.descricao)partes.push("Descrever os móveis, materiais, acabamentos, medidas e serviços conforme orçamento aprovado.");
   $("contratoObjeto").value=partes.join("\n\n");
@@ -1281,7 +1297,8 @@ function preencherContratoDoProjeto() {
   } else if(projeto.descricao) {
     const atual=$("contratoObjeto").value.trim();
     if(!atual)$("contratoObjeto").value=`Projeto: ${projeto.nome}\n${projeto.descricao}`;
-    if(!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=projeto.descricao;
+    const especificacoes=obterEspecificacoesProjeto(projeto);
+    if(especificacoes&&!$("contratoEspecificacoes").value.trim())$("contratoEspecificacoes").value=especificacoes;
   }
   preencherEnderecoInstalacaoCliente();
   if(projeto.data_previsao&&!$("contratoPrazo").value)
@@ -1309,7 +1326,8 @@ function obterParcelasContrato(){
   const total=Number($("contratoValor").value||0);
   return [...document.querySelectorAll('#contratoParcelasLista .parcela-linha')].map(el=>{
     const modo=el.querySelector('.parcela-modo').value, informado=Number(el.querySelector('.parcela-valor').value||0);
-    return {nome:el.querySelector('.parcela-nome').value.trim()||'Parcela',modo,valor:informado,vencimento:el.querySelector('.parcela-vencimento').value.trim(),calculado:modo==='percentual'?total*informado/100:informado};
+    const calculado=modo==='percentual'?total*informado/100:informado;
+    return {nome:el.querySelector('.parcela-nome').value.trim()||'Parcela',modo,valor:informado,vencimento:el.querySelector('.parcela-vencimento').value.trim(),calculado:Math.round((calculado+Number.EPSILON)*100)/100};
   });
 }
 function atualizarParcelasContrato(){
@@ -1350,7 +1368,11 @@ async function salvarContrato(e) {
   const valor=Number($("contratoValor").value);
   if(!Number.isFinite(valor)||valor<=0)return mostrarMensagem("contratosMessage","Informe um valor contratado válido.","error");
   const parcelas=obterParcelasContrato();
-  if(parcelas.length){const soma=parcelas.reduce((a,p)=>a+p.calculado,0);if(Math.abs(soma-valor)>0.011)return mostrarMensagem("contratosMessage",`As parcelas somam ${moedaContrato(soma)}, mas o contrato é ${moedaContrato(valor)}. Ajuste os valores ou percentuais.`,"error");}
+  if(parcelas.length){
+    if(parcelas.some(p=>!Number.isFinite(p.valor)||p.valor<=0||(p.modo==='percentual'&&p.valor>100)))return mostrarMensagem("contratosMessage","Confira as parcelas: informe valores maiores que zero e percentuais de até 100%.","error");
+    const soma=parcelas.reduce((a,p)=>a+p.calculado,0);
+    if(Math.abs(soma-valor)>0.009)return mostrarMensagem("contratosMessage",`As parcelas somam ${moedaContrato(soma)}, mas o contrato é ${moedaContrato(valor)}. Ajuste os valores ou percentuais.`,"error");
+  }
   const pid=$("contratoProjeto").value||null, projeto=listaProjetos.find(p=>p.id===pid);
   const oid=$("contratoOrcamento").value||null, orc=listaOrcamentos.find(o=>o.id===oid);
   const reg={user_id:usuarioAtual.id,numero_contrato:$("contratoNumero").value.trim()||("CONT-"+Date.now().toString().slice(-8)),cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado,cliente.cep].filter(Boolean).join(", "),projeto_id:pid,projeto_nome:projeto?.nome||null,orcamento_id:oid,numero_orcamento:orc?.numero_orcamento||null,data_assinatura:$("contratoData").value||dataLocalHoje(),valor_total:valor,prazo_execucao:$("contratoPrazo").value.trim(),garantia:$("contratoGarantia").value.trim(),status:$("contratoStatus").value,objeto:$("contratoObjeto").value.trim(),condicoes_pagamento:$("contratoPagamento").value.trim(),parcelas_pagamento:serializarParcelasContrato(),endereco_instalacao:$("contratoEnderecoInstalacao").value.trim(),especificacoes_projeto:$("contratoEspecificacoes").value.trim(),condicoes:$("contratoCondicoes").value.trim(),observacoes:$("contratoObservacoes").value.trim(),updated_at:new Date().toISOString()};
@@ -1419,7 +1441,7 @@ async function pdfContrato(id) {
   ${c.endereco_instalacao?bloco("LOCAL DE ENTREGA E INSTALAÇÃO",c.endereco_instalacao):""}
   ${c.especificacoes_projeto?bloco("ESPECIFICAÇÕES TÉCNICAS DO PROJETO",c.especificacoes_projeto):""}
   ${bloco("CLÁUSULA 2 — DO PROJETO, MEDIDAS E APROVAÇÃO", "A fabricação observará o projeto, as medidas, os materiais, as cores, os acabamentos e as especificações aprovadas pelo CONTRATANTE. Antes do início da fabricação, o CONTRATANTE deverá conferir e aprovar as informações apresentadas. Alterações solicitadas após a aprovação dependerão de análise da CONTRATADA e poderão alterar o preço e o prazo, mediante concordância entre as partes.")}
-  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>. Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}.${c.parcelas_pagamento?`<br><br><b>Detalhamento das parcelas:</b><br>${escaparHTML(formatarParcelasContrato(c.parcelas_pagamento)).replace(/\n/g,"<br>")}`:""} Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
+  <section class="clausula"><h3>CLÁUSULA 3 — DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO</h3><p>O valor total contratado é de <b>${moeda(c.valor_total)}</b>.${c.parcelas_pagamento?`<br><br><b>Condições e detalhamento das parcelas:</b><br>${escaparHTML(formatarParcelasContrato(c.parcelas_pagamento)).replace(/\n/g,"<br>")}`:` Forma e etapas de pagamento: ${escaparHTML(c.condicoes_pagamento||"a combinar por escrito").replace(/\n/g,"<br>")}`}<br><br>Qualquer serviço, material ou alteração não incluído no escopo original deverá ser previamente orçado e aprovado pelo CONTRATANTE.</p></section>
   ${bloco("CLÁUSULA 4 — DO PRAZO DE EXECUÇÃO, ENTREGA E INSTALAÇÃO",(c.prazo_execucao?"Prazo acordado: "+c.prazo_execucao+". ":"O prazo será definido e confirmado entre as partes. ")+"A contagem deverá considerar a aprovação final do projeto, a realização da medição necessária, a confirmação dos pagamentos previstos e a disponibilização do local para entrega e instalação.")}
   ${bloco("CLÁUSULA 5 — DAS OBRIGAÇÕES DO CONTRATANTE", "Fornecer informações corretas; conferir e aprovar projeto, medidas, materiais e acabamentos; cumprir os pagamentos nas datas acordadas; garantir acesso ao local e condições adequadas para entrega e instalação; e informar previamente restrições do imóvel ou do condomínio. Serviços de alvenaria, elétrica, hidráulica, pintura ou adequações não descritos no objeto não estão incluídos no preço.")}
   ${bloco("CLÁUSULA 6 — DAS OBRIGAÇÕES DA CONTRATADA", "Executar o objeto conforme o projeto e as especificações aprovadas; utilizar materiais compatíveis com o que foi contratado; comunicar fatos que possam afetar prazo ou execução; e realizar a entrega e/ou instalação dos itens incluídos no escopo, observadas as condições deste contrato.")}
@@ -1463,10 +1485,10 @@ function adicionarItemOrcamento(item={}){
  <div><label>Tipo</label><select class="item-tipo" onchange="tipoItemAlterado(this)"><option value="material" ${tipo==="material"?"selected":""}>Material</option><option value="servico" ${tipo==="servico"?"selected":""}>Serviço</option><option value="mao_de_obra" ${tipo==="mao_de_obra"?"selected":""}>Mão de obra</option></select></div>
  <div class="wide"><label>Material cadastrado</label><select class="item-material" onchange="materialItemSelecionado(this)"><option value="">Selecione (opcional)</option>${listaMateriais.map(m=>`<option value="${m.id}" ${item.material_id===m.id?"selected":""}>${escaparHTML(m.nome)}</option>`).join("")}</select></div>
  <div class="wide"><label>Descrição *</label><input class="item-descricao" value="${escaparHTML(item.descricao||"")}" placeholder="Descrição do item"></div>
- <div><label>Unidade</label><input class="item-unidade" value="${escaparHTML(item.unidade||"")}" placeholder="un."></div>
+ <div><label>Unidade</label><input class="item-unidade" value="${escaparHTML(item.unidade||"")}" placeholder="un., chapa, m, m²"></div>
  <div><label>Quantidade</label><input class="item-quantidade" type="number" min="0.001" step="0.001" value="${item.quantidade??1}" oninput="atualizarTotaisOrcamento()"></div>
  <div><label>Custo unit. (R$)</label><input class="item-custo" type="number" min="0" step="0.01" value="${item.custo_unitario??0}" oninput="atualizarTotaisOrcamento()"></div>
- <div><label>Preço unit. (R$)</label><input class="item-preco" type="number" min="0" step="0.01" value="${item.valor_unitario??0}" oninput="atualizarTotaisOrcamento()"></div>
+ <div><label>Preço cliente (R$)</label><input class="item-preco" type="number" min="0" step="0.01" value="${item.valor_unitario??0}" oninput="atualizarTotaisOrcamento()"></div>
  <div><button type="button" class="danger small" onclick="this.closest('.item-row').remove();atualizarTotaisOrcamento()">×</button></div>`;
  $("orcamentoItens").appendChild(row);atualizarTotaisOrcamento();
 }
