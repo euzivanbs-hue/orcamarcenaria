@@ -1499,15 +1499,16 @@ function adicionarItemOrcamento(item={}){
 function tipoItemAlterado(s){if(s.value!=="material")s.closest(".item-row").querySelector(".item-material").value="";}
 function materialItemSelecionado(s){
  const m=listaMateriais.find(x=>x.id===s.value);if(!m)return;const r=s.closest(".item-row");
- r.querySelector(".item-descricao").value=m.nome;r.querySelector(".item-unidade").value=m.unidade||"";
+ r.querySelector(".item-tipo").value="material";r.querySelector(".item-descricao").value=m.nome;r.querySelector(".item-unidade").value=m.unidade||"";
  r.querySelector(".item-custo").value=Number(m.preco||0).toFixed(2);atualizarTotaisOrcamento();
 }
 function lerItensOrcamento(){return [...$("orcamentoItens").querySelectorAll(".item-row")].map(r=>{
  const q=Number(r.querySelector(".item-quantidade").value||0),c=Number(r.querySelector(".item-custo").value||0),p=Number(r.querySelector(".item-preco").value||0);
- return {tipo:r.querySelector(".item-tipo").value,material_id:r.querySelector(".item-material").value||null,descricao:r.querySelector(".item-descricao").value.trim(),unidade:r.querySelector(".item-unidade").value.trim(),quantidade:q,custo_unitario:c,valor_unitario:p,valor_total:q*p,_custo_total:q*c};
+ const totalCentavos = (quantidade,preco) => Math.round(Math.round(quantidade*1000)*Math.round(preco*100)/1000);
+ return {tipo:r.querySelector(".item-tipo").value,material_id:r.querySelector(".item-material").value||null,descricao:r.querySelector(".item-descricao").value.trim(),unidade:r.querySelector(".item-unidade").value.trim(),quantidade:q,custo_unitario:c,valor_unitario:p,valor_total:totalCentavos(q,p)/100,_custo_total:totalCentavos(q,c)/100};
 });}
 function atualizarTotaisOrcamento(){
- if(!$("orcamentoItens"))return;const a=lerItensOrcamento(),c=a.reduce((s,i)=>s+i._custo_total,0),sub=a.reduce((s,i)=>s+i.valor_total,0),d=Math.max(0,Number($("orcamentoDesconto").value||0)),t=Math.max(0,sub-d),l=t-c;
+ if(!$("orcamentoItens"))return;const a=lerItensOrcamento(),c=a.reduce((s,i)=>s+Math.round(i._custo_total*100),0)/100,sub=a.reduce((s,i)=>s+Math.round(i.valor_total*100),0)/100,d=Math.max(0,Math.round(Number($("orcamentoDesconto").value||0)*100)/100),t=Math.max(0,Math.round((sub-d)*100)/100),l=Math.round((t-c)*100)/100;
  $("orcamentoCusto").textContent=formatarMoeda(c);$("orcamentoSubtotal").textContent=formatarMoeda(sub);$("orcamentoLucro").textContent=formatarMoeda(l);$("orcamentoTotal").textContent=formatarMoeda(t);
  $("orcamentoMargem").textContent=(t>0?l/t*100:0).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
 }
@@ -1517,19 +1518,86 @@ function limparOrcamento(){
  $("orcamentoForm").reset();$("orcamentoId").value="";$("orcamentoData").value=dataLocalHoje();$("orcamentoItens").innerHTML="";
  $("orcamentoSaveButton").textContent="Salvar orçamento";adicionarItemOrcamento();esconderMensagem("orcamentosMessage");
 }
+let salvandoOrcamento = false;
 async function salvarOrcamento(e){
- e.preventDefault();if(!usuarioAtual)return;
- const cliente=listaClientes.find(c=>c.id===$("orcamentoCliente").value);if(!cliente)return mostrarMensagem("orcamentosMessage","Selecione um cliente cadastrado.","error");
- const itens=lerItensOrcamento();if(!itens.length||itens.some(i=>!i.descricao||i.quantidade<=0||i.custo_unitario<0||i.valor_unitario<0))return mostrarMensagem("orcamentosMessage","Confira os itens: descrição obrigatória, quantidade maior que zero e valores válidos.","error");
- const sub=itens.reduce((s,i)=>s+i.valor_total,0),desconto=Math.max(0,Number($("orcamentoDesconto").value||0));
- if(desconto>sub)return mostrarMensagem("orcamentosMessage","O desconto não pode ser maior que o subtotal.","error");
- const reg={user_id:usuarioAtual.id,cliente_id:cliente.id,cliente_nome:cliente.nome,cliente_documento:cliente.documento||"",cliente_telefone:cliente.telefone||"",cliente_email:cliente.email||"",cliente_endereco:[cliente.logradouro,cliente.numero,cliente.complemento,cliente.bairro,cliente.cidade,cliente.estado].filter(Boolean).join(", "),numero_orcamento:$("orcamentoNumero").value.trim()||("ORC-"+Date.now().toString().slice(-8)),descricao:$("orcamentoDescricao").value.trim(),data_orcamento:$("orcamentoData").value||dataLocalHoje(),validade:$("orcamentoValidade").value||null,subtotal:sub,desconto,valor_total:sub-desconto,condicoes_pagamento:$("orcamentoPagamento").value.trim(),prazo_entrega:$("orcamentoPrazo").value.trim(),observacoes:$("orcamentoObservacoes").value.trim()};
- const id=$("orcamentoId").value;let saved=id?await db.from("orcamentos").update(reg).eq("id",id).eq("user_id",usuarioAtual.id).select().single():await db.from("orcamentos").insert(reg).select().single();
- if(saved.error)return mostrarMensagem("orcamentosMessage","Erro ao salvar orçamento: "+saved.error.message,"error");
- if(id){const del=await db.from("itens_orcamento").delete().eq("orcamento_id",id).eq("user_id",usuarioAtual.id);if(del.error)return mostrarMensagem("orcamentosMessage","Orçamento salvo, mas houve erro ao atualizar itens: "+del.error.message,"error");}
- const rows=itens.map(({_custo_total,...i})=>({...i,user_id:usuarioAtual.id,orcamento_id:saved.data.id}));
- const ins=await db.from("itens_orcamento").insert(rows);if(ins.error)return mostrarMensagem("orcamentosMessage","Orçamento salvo, mas houve erro nos itens: "+ins.error.message,"error");
- limparOrcamento();mostrarMensagem("orcamentosMessage",id?"Orçamento atualizado com sucesso!":"Orçamento cadastrado com sucesso!");await carregarDadosOrcamento();
+  e.preventDefault();
+  if (!usuarioAtual || salvandoOrcamento) return;
+
+  const cliente = listaClientes.find(c => c.id === $("orcamentoCliente").value);
+  if (!cliente) return mostrarMensagem("orcamentosMessage","Selecione um cliente cadastrado.","error");
+
+  const itens = lerItensOrcamento();
+  if (!itens.length || itens.length > 500 || itens.some(i =>
+    !i.descricao || !Number.isFinite(i.quantidade) || i.quantidade <= 0 ||
+    !Number.isFinite(i.custo_unitario) || i.custo_unitario < 0 ||
+    !Number.isFinite(i.valor_unitario) || i.valor_unitario < 0
+  )) {
+    return mostrarMensagem("orcamentosMessage","Confira os itens: descrição obrigatória, quantidade maior que zero e valores válidos (máximo de 500 itens).","error");
+  }
+
+  const desconto = Number($("orcamentoDesconto").value || 0);
+  const subtotalCentavos = itens.reduce((s,i)=>s+Math.round(i.valor_total*100),0);
+  if (!Number.isFinite(desconto) || desconto < 0 ||
+      Math.round(desconto*100) > subtotalCentavos) {
+    return mostrarMensagem("orcamentosMessage","Informe um desconto válido, que não seja maior que o subtotal.","error");
+  }
+
+  const id = $("orcamentoId").value || null;
+  const reg = {
+    cliente_id: cliente.id,
+    numero_orcamento: $("orcamentoNumero").value.trim() || ("ORC-"+Date.now().toString().slice(-8)),
+    descricao: $("orcamentoDescricao").value.trim(),
+    data_orcamento: $("orcamentoData").value || dataLocalHoje(),
+    validade: $("orcamentoValidade").value || null,
+    desconto,
+    condicoes_pagamento: $("orcamentoPagamento").value.trim(),
+    prazo_entrega: $("orcamentoPrazo").value.trim(),
+    observacoes: $("orcamentoObservacoes").value.trim()
+  };
+
+  // Uma unica operacao: orcamento, itens e eventual cota de teste.
+  // A resposta so e considerada sucesso depois que toda a transacao termina.
+  const btn = $("orcamentoSaveButton");
+  const textoAnterior = btn.textContent;
+  salvandoOrcamento = true;
+  btn.disabled = true;
+  btn.textContent = "Salvando...";
+  let sucesso = false;
+  try {
+    const {data,error} = await db.rpc("orca_salvar_orcamento",{
+      p_orcamento_id: id,
+      p_dados: reg,
+      p_itens: itens.map(i => ({
+        tipo: i.tipo,
+        material_id: i.tipo === "material" ? i.material_id : null,
+        descricao: i.descricao,
+        unidade: i.unidade,
+        quantidade: i.quantidade,
+        custo_unitario: i.custo_unitario,
+        valor_unitario: i.valor_unitario
+      }))
+    });
+    if (error) {
+      mostrarMensagem("orcamentosMessage","Erro ao salvar orçamento: "+error.message,"error");
+      return;
+    }
+    if (!data) {
+      mostrarMensagem("orcamentosMessage","Não foi possível confirmar o salvamento. Atualize a lista antes de tentar novamente.","error");
+      return;
+    }
+    sucesso = true;
+    limparOrcamento();
+    mostrarMensagem("orcamentosMessage",id?"Orçamento atualizado com sucesso!":"Orçamento cadastrado com sucesso!");
+    await carregarDadosOrcamento();
+  } catch (erro) {
+    mostrarMensagem("orcamentosMessage",sucesso
+      ? "Orçamento salvo, mas não foi possível atualizar a lista."
+      : "Não foi possível confirmar o salvamento. Confira a lista antes de tentar novamente.","error");
+  } finally {
+    salvandoOrcamento = false;
+    btn.disabled = false;
+    if (!sucesso) btn.textContent = textoAnterior;
+  }
 }
   
 async function carregarRecibos() {
