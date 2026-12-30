@@ -1644,12 +1644,17 @@ async function carregarRecibos() {
     : "";
 
   const contato = marcenaria
-    ? [
+    ? [...new Set([
         marcenaria.telefone,
         marcenaria.whatsapp,
         marcenaria.email
-      ].filter(Boolean).join(" | ")
+      ].map(v => String(v || "").trim()).filter(Boolean))].join(" | ")
     : "";
+
+  // Evita repetir o prefixo quando o usuário já o digitou na descrição.
+  const descricaoRecibo = String(recibo.descricao || "-")
+    .replace(/^\s*referente\s*a\s*:?\s*/i, "")
+    .trim() || "-";
 
   let logo = "";
 
@@ -1798,7 +1803,7 @@ async function carregarRecibos() {
 
         <p>
           <b>Referente a:</b>
-          ${escaparHTML(recibo.descricao || "-")}
+          ${escaparHTML(descricaoRecibo)}
         </p>
 
         <p>
