@@ -146,7 +146,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       </div>
       <div id="licencaIniciarArea" class="hidden">
         <h3>Teste gratuito de 7 dias</h3>
-        <p>O dia de ativação conta como o primeiro. Você pode criar um orçamento por dia, até sete no total. Cada CPF ou CNPJ pode iniciar apenas um teste.</p>
+        <p>O dia de ativação conta como o primeiro. Você pode criar um orçamento por dia, até sete no total. Durante o teste, é possível consultar, imprimir ou excluir orçamentos, mas não editá-los. A exclusão não devolve a cota. Cada CPF ou CNPJ pode iniciar apenas um teste.</p>
         <p id="licencaAvisoPiloto" class="message hidden">Ambiente piloto: não use documentos de clientes ou documentos reais antes da orientação de teste. O início do teste registra a utilização do documento.</p>
         <form id="licencaTesteForm" autocomplete="off">
           <label for="licencaDocumento">CPF ou CNPJ</label>
@@ -629,7 +629,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <summary>Ajuda, regras do teste e privacidade</summary>
     <h3 style="margin-top:18px">Central de ajuda</h3>
     <p><b>Não recebi o e-mail de confirmação.</b> Confira a pasta de spam e o endereço informado. Se continuar sem receber, contate o suporte. Durante a preparação, o envio de e-mails ainda está sendo configurado.</p>
-    <p><b>Como funciona o teste?</b> São sete dias corridos, contando o dia da ativação, com um novo orçamento por dia e até sete ao todo. Excluir um orçamento não devolve a cota. O CPF/CNPJ só pode ser usado para iniciar um teste.</p>
+    <p><b>Como funciona o teste?</b> São sete dias corridos, contando o dia da ativação, com um novo orçamento por dia e até sete ao todo. A edição de orçamentos é exclusiva da licença vitalícia. Excluir um orçamento não devolve a cota. O CPF/CNPJ só pode ser usado para iniciar um teste. Após o fim do teste, os dados existentes permanecem disponíveis para consulta, emissão de documentos e exclusão, mas novas gravações exigem licença ativa.</p>
     <p><b>Como comprar?</b> Quando a compra estiver disponível, acesse Minha licença. A confirmação depende do servidor. No ambiente de teste, não use dinheiro nem dados de pagamento reais.</p>
     <p><b>Suporte:</b> <a href="mailto:suporte.orcamarcenaria@gmail.com">suporte.orcamarcenaria@gmail.com</a>.</p>
     <h3>Informações de privacidade durante a implantação</h3>
@@ -853,6 +853,7 @@ $("clienteForm").addEventListener("submit", salvarCliente);
 
 async function salvarCliente(e) {
   e.preventDefault();
+  if (bloquearGravacaoSemLicenca("clientesMessage")) return;
   if (!usuarioAtual) return mostrarMensagem("clientesMessage", "Sessão não identificada. Saia e entre novamente no aplicativo.", "error");
   const id = $("clienteId").value;
   const registro = {
@@ -953,6 +954,7 @@ $("materialForm").addEventListener("submit", salvarMaterial);
 
 async function salvarMaterial(e) {
   e.preventDefault();
+  if (bloquearGravacaoSemLicenca("materiaisMessage")) return;
   if (!usuarioAtual) return;
   const id = $("materialId").value;
   const preco = Number($("materialPreco").value);
@@ -1076,6 +1078,7 @@ async function carregarMinhaMarcenaria() {
 
 async function salvarMinhaMarcenaria(event) {
   event.preventDefault();
+  if (bloquearGravacaoSemLicenca("minhaMarcenariaMessage")) return;
 
   if (!usuarioAtual) return;
 
@@ -1260,6 +1263,7 @@ async function preencherProjetoDoOrcamento() {
 
 async function salvarProjeto(e) {
   e.preventDefault();
+  if (bloquearGravacaoSemLicenca("projetosMessage")) return;
   if (!usuarioAtual) return mostrarMensagem("projetosMessage","Sessão não identificada. Entre novamente.","error");
   const cliente=listaClientes.find(c=>c.id===$("projetoCliente").value);
   if (!cliente) return mostrarMensagem("projetosMessage","Selecione um cliente cadastrado.","error");
@@ -1442,6 +1446,7 @@ function formatarParcelasContrato(texto){
 
 async function salvarContrato(e) {
   e.preventDefault();
+  if (bloquearGravacaoSemLicenca("contratosMessage")) return;
   if(!usuarioAtual)return mostrarMensagem("contratosMessage","Sessão não identificada. Entre novamente.","error");
   const cliente=listaClientes.find(c=>c.id===$("contratoCliente").value);
   if(!cliente)return mostrarMensagem("contratosMessage","Selecione um cliente cadastrado.","error");
@@ -1599,6 +1604,12 @@ async function salvarOrcamento(e){
   e.preventDefault();
   if (!usuarioAtual || salvandoOrcamento) return;
 
+  const id = $("orcamentoId").value || null;
+  if (id && edicaoOrcamentoBloqueada()) {
+    return mostrarMensagem("orcamentosMessage", mensagemEdicaoOrcamento(), "error");
+  }
+  // O servidor confere a cota novamente: o dia pode ter mudado desde a consulta.
+
   const cliente = listaClientes.find(c => c.id === $("orcamentoCliente").value);
   if (!cliente) return mostrarMensagem("orcamentosMessage","Selecione um cliente cadastrado.","error");
 
@@ -1618,7 +1629,6 @@ async function salvarOrcamento(e){
     return mostrarMensagem("orcamentosMessage","Informe um desconto válido, que não seja maior que o subtotal.","error");
   }
 
-  const id = $("orcamentoId").value || null;
   const reg = {
     cliente_id: cliente.id,
     numero_orcamento: $("orcamentoNumero").value.trim() || ("ORC-"+Date.now().toString().slice(-8)),
@@ -1654,7 +1664,7 @@ async function salvarOrcamento(e){
       }))
     });
     if (error) {
-      mostrarMensagem("orcamentosMessage","Erro ao salvar orçamento: "+error.message,"error");
+      mostrarMensagem("orcamentosMessage", mensagemErroOrcamento(error), "error");
       return;
     }
     if (!data) {
@@ -2086,6 +2096,7 @@ async function carregarRecibos() {
 }
 async function salvarRecibo(e) {
   e.preventDefault();
+  if (bloquearGravacaoSemLicenca("recibosMessage")) return;
   if (!usuarioAtual) return;
 
   const reciboId = $("reciboId").value;
@@ -2168,9 +2179,10 @@ function cancelarEdicaoRecibo() {
 
 function filtrarOrcamentos(){
  const b=($("orcamentoBusca")?.value||"").toLowerCase().trim(),a=listaOrcamentos.filter(o=>[o.numero_orcamento,o.cliente_nome,o.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
- $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td><button class="small" onclick="editarOrcamento('${o.id}')">Editar</button><button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
+ $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td>${edicaoOrcamentoBloqueada() ? "" : `<button class="small" onclick="editarOrcamento('${o.id}')">Editar</button>`}<button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
 }
 async function editarOrcamento(id){
+ if(edicaoOrcamentoBloqueada())return mostrarMensagem("orcamentosMessage",mensagemEdicaoOrcamento(),"error");
  const o=listaOrcamentos.find(x=>x.id===id);if(!o)return;
  const {data,error}=await db.from("itens_orcamento").select("*").eq("orcamento_id",id).eq("user_id",usuarioAtual.id);
  if(error)return mostrarMensagem("orcamentosMessage","Erro ao carregar itens: "+error.message,"error");
@@ -2561,15 +2573,44 @@ function dataHoraLicenca(value) {
   if (!Number.isFinite(d.getTime())) return "—";
   return d.toLocaleString("pt-BR",{timeZone:"America/Fortaleza",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 }
+function edicaoOrcamentoBloqueada() {
+  return estadoLicenca?.controle_ativo === true && estadoLicenca.status !== "vitalicia";
+}
+function mensagemEdicaoOrcamento() {
+  return estadoLicenca?.status === "teste"
+    ? "Durante o teste gratuito, os orçamentos não podem ser editados. Adquira a licença vitalícia para editar."
+    : "Ative a licença vitalícia para editar este orçamento.";
+}
+function mensagemErroOrcamento(error) {
+  const m = {
+    EDICAO_SOMENTE_VITALICIA: "Durante o teste gratuito, os orçamentos não podem ser editados. Adquira a licença vitalícia para editar.",
+    LICENCA_INATIVA: "Ative a licença vitalícia para editar este orçamento.",
+    LIMITE_DIARIO: "Você já utilizou o orçamento gratuito de hoje. Poderá criar outro amanhã.",
+    LIMITE_TOTAL: "Você atingiu o limite de sete orçamentos do teste gratuito.",
+    TESTE_EXPIRADO: "Seu teste gratuito terminou. Ative sua licença vitalícia.",
+    SEM_LICENCA: "Inicie seu teste gratuito ou adquira uma licença.",
+    TESTE_NAO_INICIADO: "Inicie seu teste gratuito antes de criar um orçamento."
+  };
+  if (Object.prototype.hasOwnProperty.call(m, error?.details)) return m[error.details];
+  return "Erro ao salvar orçamento: " + (error?.message || "Tente novamente.");
+}
+function bloquearGravacaoSemLicenca(messageId) {
+  const l = estadoLicenca;
+  if (l?.controle_ativo === true && !["teste","vitalicia"].includes(l.status)) {
+    mostrarMensagem(messageId, "Inicie o teste gratuito ou ative a licença vitalícia para salvar. Seus dados existentes continuam disponíveis.", "error");
+    return true;
+  }
+  return false;
+}
 function atualizarAvisoOrcamento() {
   const l = estadoLicenca;
   const el = $("orcamentoLicencaAviso");
   if (!l?.controle_ativo || l.status === "vitalicia") {
     el.classList.add("hidden"); return;
   }
-  $("orcamentoLicencaTexto").textContent = l.pode_criar_orcamento
+  $("orcamentoLicencaTexto").textContent = (l.pode_criar_orcamento
     ? "Teste gratuito: você ainda pode criar um orçamento hoje."
-    : textoMotivoLicenca(l);
+    : textoMotivoLicenca(l)) + (l.status === "teste" ? " A edição de orçamentos é exclusiva da licença vitalícia." : "");
   el.classList.remove("hidden");
 }
 
@@ -2600,6 +2641,7 @@ function renderizarLicenca() {
     $("licencaFim").textContent = dataHoraLicenca(l.teste_fim);
   }
   atualizarAvisoOrcamento();
+  if (!$("orcamentosSection").classList.contains("hidden")) filtrarOrcamentos();
 }
 
 async function atualizarPainelLicenca(mostrarErro=false) {
