@@ -51,6 +51,16 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 .summary-box{background:#151515;border:1px solid #444;border-radius:8px;padding:14px}
 .summary-box strong{display:block;color:var(--gold);font-size:18px;margin-top:6px}
 @media(max-width:760px){.item-row{grid-template-columns:1fr 1fr}.item-row .wide{grid-column:span 2}}
+
+.licenca-topo,.licenca-oferta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.licenca-topo h2,.licenca-oferta h3{margin:0 0 5px}.licenca-topo p,.licenca-oferta p{margin:0}
+#licencaIniciarArea,#licencaCompraArea{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
+.licenca-preco{color:var(--gold);font-size:26px;white-space:nowrap}
+.licenca-check{display:flex;align-items:flex-start;gap:10px;margin:8px 0 16px}
+.licenca-check input{width:auto;margin:2px 0;flex:none;accent-color:var(--gold)}
+button:disabled{opacity:.55;cursor:not-allowed}
+#ajudaPrivacidade summary{cursor:pointer;color:var(--gold);font-weight:bold}
+#ajudaPrivacidade p{font-size:14px}
 </style>
 </head>
 <body>
@@ -119,6 +129,49 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
       <h2>Bem-vindo ao OrçaMarcenaria!</h2>
       <p>Olá, <strong id="welcomeName"></strong>.</p>
       <p>Seu ambiente de gestão está pronto para começar.</p>
+    </div>
+
+    <div id="licencaPainel" class="card" aria-labelledby="licencaTitulo">
+      <div class="licenca-topo">
+        <div>
+          <h2 id="licencaTitulo">Minha licença</h2>
+          <p id="licencaEstado" role="status" aria-live="polite">Consultando sua licença...</p>
+        </div>
+        <button type="button" class="secondary small" id="licencaAtualizar" onclick="atualizarPainelLicenca(true)">Atualizar situação</button>
+      </div>
+      <div id="licencaResumo" class="summary-grid hidden">
+        <div class="summary-box"><span class="muted">Orçamentos utilizados</span><strong id="licencaCotas">—</strong></div>
+        <div class="summary-box"><span class="muted">Cota de hoje</span><strong id="licencaHoje">—</strong></div>
+        <div class="summary-box"><span class="muted">Fim do teste (horário de Brasília)</span><strong id="licencaFim">—</strong></div>
+      </div>
+      <div id="licencaIniciarArea" class="hidden">
+        <h3>Teste gratuito de 7 dias</h3>
+        <p>O dia de ativação conta como o primeiro. Você pode criar um orçamento por dia, até sete no total. Cada CPF ou CNPJ pode iniciar apenas um teste.</p>
+        <p id="licencaAvisoPiloto" class="message hidden">Ambiente piloto: não use documentos de clientes ou documentos reais antes da orientação de teste. O início do teste registra a utilização do documento.</p>
+        <form id="licencaTesteForm" autocomplete="off">
+          <label for="licencaDocumento">CPF ou CNPJ</label>
+          <input id="licencaDocumento" type="text" maxlength="24" required autocomplete="off" placeholder="Digite seu CPF ou CNPJ">
+          <p class="muted">O documento será processado no servidor para validar o cadastro e gerar um identificador protegido, usado para impedir testes repetidos, inclusive após a exclusão da conta. <a href="#ajudaPrivacidade" onclick="abrirAjudaPrivacidade()">Saiba mais</a>.</p>
+          <label class="licenca-check"><input id="licencaCiencia" type="checkbox" required> Li as regras acima e quero iniciar meu teste gratuito.</label>
+          <div class="form-actions"><button type="submit" id="licencaIniciarBtn">Iniciar teste gratuito</button></div>
+        </form>
+      </div>
+      <div id="licencaCompraArea" class="hidden">
+        <div class="licenca-oferta">
+          <div>
+            <h3>Licença vitalícia</h3>
+            <p>Acesso mediante pagamento único, sem mensalidade.</p>
+          </div>
+          <strong class="licenca-preco">R$ 29,90</strong>
+        </div>
+        <p id="licencaAmbiente" class="muted"></p>
+        <div class="form-actions">
+          <button type="button" id="licencaComprarBtn" onclick="iniciarCompraLicenca()">Comprar licença</button>
+          <button type="button" class="secondary" id="licencaConsultarBtn" onclick="consultarCompraLicenca()">Consultar pagamento</button>
+        </div>
+        <p id="licencaPedido" role="status" aria-live="polite" class="muted"></p>
+      </div>
+      <div id="licencaMensagem" class="message hidden" role="status" aria-live="polite"></div>
     </div>
 
     <div id="dashboard" class="grid">
@@ -276,6 +329,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     <div class="top-actions" style="margin-bottom:16px"><button class="secondary" onclick="voltarPainel()">← Painel principal</button></div>
     <div class="card">
       <h2>Novo orçamento</h2><p>Custos e lucro são informações internas e não aparecem no documento do cliente.</p>
+      <div id="orcamentoLicencaAviso" class="message hidden"><span id="orcamentoLicencaTexto"></span> <button type="button" class="small secondary" onclick="voltarPainel();$('licencaPainel').scrollIntoView({block:'start'})">Minha licença</button></div>
       <div id="orcamentosMessage" class="message hidden"></div>
       <form id="orcamentoForm">
         <input type="hidden" id="orcamentoId">
@@ -570,6 +624,21 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 
 </div>
 
+<div class="container">
+  <details id="ajudaPrivacidade" class="card">
+    <summary>Ajuda, regras do teste e privacidade</summary>
+    <h3 style="margin-top:18px">Central de ajuda</h3>
+    <p><b>Não recebi o e-mail de confirmação.</b> Confira a pasta de spam e o endereço informado. Se continuar sem receber, contate o suporte. Durante a preparação, o envio de e-mails ainda está sendo configurado.</p>
+    <p><b>Como funciona o teste?</b> São sete dias corridos, contando o dia da ativação, com um novo orçamento por dia e até sete ao todo. Excluir um orçamento não devolve a cota. O CPF/CNPJ só pode ser usado para iniciar um teste.</p>
+    <p><b>Como comprar?</b> Quando a compra estiver disponível, acesse Minha licença. A confirmação depende do servidor. No ambiente de teste, não use dinheiro nem dados de pagamento reais.</p>
+    <p><b>Suporte:</b> <a href="mailto:suporte.orcamarcenaria@gmail.com">suporte.orcamarcenaria@gmail.com</a>.</p>
+    <h3>Informações de privacidade durante a implantação</h3>
+    <p>O aplicativo usa Supabase para autenticação e armazenamento dos dados informados na conta e nos módulos. Os registros de clientes, materiais, orçamentos, projetos, contratos, recibos e empresa servem para a gestão da marcenaria e geração de documentos.</p>
+    <p>Para o teste gratuito, o CPF ou CNPJ é processado no servidor. O controle mantém um identificador derivado com chave protegida, inclusive após a exclusão da conta, para evitar repetição do benefício. Não envie documentos de terceiros para o teste.</p>
+    <p>O checkout é realizado pelo Mercado Pago. A integração usa informações do pedido para verificar a situação do pagamento; os dados de cartão devem ser informados somente no checkout do provedor. Em caso de dúvida sobre seus dados, correção, exclusão ou acesso, utilize o canal de suporte acima.</p>
+    <p class="muted">Versão de preparação e teste. Os textos completos de termos e política de privacidade serão revisados antes da liberação comercial.</p>
+  </details>
+</div>
 <footer>OrçaMarcenaria · Gestão inteligente para sua marcenaria</footer>
 
 <script>
@@ -595,8 +664,10 @@ function dataLocalHoje() {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 }
 function voltarPainel() {
+  if (!usuarioAtual || recuperacaoAtiva) return;
   esconderTelasInternas();
   $("mainSection").classList.remove("hidden");
+  void atualizarPainelLicenca();
 }
 
 function mostrarMensagem(id, texto, tipo="success") {
@@ -700,19 +771,23 @@ async function atualizarSenha() {
   const confirm = $("newPasswordConfirm").value;
   if (senha.length < 6) return mostrarAuthMensagem("A senha precisa ter pelo menos 6 caracteres.");
   if (senha !== confirm) return mostrarAuthMensagem("As senhas não conferem.");
-  const {error} = await db.auth.updateUser({password:senha});
+  const {data,error} = await db.auth.updateUser({password:senha});
   if (error) return mostrarAuthMensagem("Não foi possível atualizar a senha: " + error.message);
   recuperacaoAtiva = false;
   mostrarAuthMensagem("Senha atualizada com sucesso. Você já pode acessar sua conta.","success");
   $("newPassword").value = "";
   $("newPasswordConfirm").value = "";
-  setTimeout(() => mostrarPrincipal(usuarioAtual),1200);
+  setTimeout(() => mostrarPrincipal(data.user || usuarioAtual),1200);
 }
 
 async function mostrarPrincipal(user) {
-  usuarioAtual = user;
   if (!user) return;
+  // Repetições do evento SIGNED_IN, inclusive ao voltar à aba, não descartam formulários.
+  const jaAberto = usuarioAtual?.id === user.id && $("authSection").classList.contains("hidden") && !recuperacaoAtiva;
+  usuarioAtual = user;
+  if (jaAberto) return;
   recuperacaoAtiva = false;
+  limparPainelLicenca();
   $("authSection").classList.add("hidden");
   esconderTelasInternas();
   $("mainSection").classList.remove("hidden");
@@ -720,16 +795,16 @@ async function mostrarPrincipal(user) {
   const nome = user.user_metadata?.nome || user.email || "Usuário";
   $("welcomeName").textContent = nome;
   $("userLabel").textContent = user.email || "";
+  await atualizarPainelLicenca();
+  await verificarRetornoPagamento();
 }
 
 async function sair() {
   const {error} = await db.auth.signOut();
   if (error) return alert("Erro ao sair: " + error.message);
   usuarioAtual = null;
-  $("headerActions").classList.add("hidden");
-  esconderTelasInternas();
-  $("authSection").classList.remove("hidden");
-  mostrarLogin();
+  // Reinicia o documento para limpar formulários, listas e dados da conta anterior.
+  window.location.replace(window.location.pathname);
 }
 
 
@@ -748,6 +823,7 @@ function abrirModulo(modulo) {
   } else if (modulo === "orcamentos") {
     $("orcamentosSection").classList.remove("hidden");
     prepararOrcamentos();
+    void atualizarPainelLicenca();
 
   } else if (modulo === "minhaMarcenaria") {
     $("minhaMarcenariaSection").classList.remove("hidden");
@@ -1597,6 +1673,7 @@ async function salvarOrcamento(e){
     salvandoOrcamento = false;
     btn.disabled = false;
     if (!sucesso) btn.textContent = textoAnterior;
+    void atualizarPainelLicenca();
   }
 }
   
@@ -2445,23 +2522,253 @@ async function pdfOrcamento(id) {
   w.document.close();
 }
 
+/* LICENÇA E CHECKOUT — apenas consulta de estado e ações autenticadas.
+   O servidor mantém a autoridade sobre preço, cota, identidade, aprovação e licença. */
+let estadoLicenca = null, estadoCobranca = null;
+let pedidoBusy = false, documentoBusy = false, versaoLicenca = 0;
+let retornoEmCurso = false;
+let timerRetorno = null;
+let sessaoLicenca = 0;
+
+function limparPainelLicenca() {
+  ++versaoLicenca; ++sessaoLicenca;
+  clearTimeout(timerRetorno); timerRetorno = null;
+  estadoLicenca = null; estadoCobranca = null; retornoEmCurso = false;
+  pedidoBusy = false; documentoBusy = false;
+  $("licencaTesteForm").reset();
+  $("licencaEstado").textContent = "Consultando sua licença...";
+  $("licencaPedido").textContent = "";
+  ["licencaResumo","licencaIniciarArea","licencaCompraArea","licencaAvisoPiloto","orcamentoLicencaAviso"]
+    .forEach(id => $(id).classList.add("hidden"));
+  $("licencaIniciarBtn").disabled = false;
+  $("licencaComprarBtn").disabled = false;
+  $("licencaConsultarBtn").disabled = false;
+  $("licencaAtualizar").disabled = false;
+  esconderMensagem("licencaMensagem");
+}
+
+function textoMotivoLicenca(l) {
+  const m = {SEM_LICENCA:"Inicie seu teste gratuito ou adquira uma licença.",
+    TESTE_NAO_INICIADO:"O teste ainda não foi iniciado.",
+    TESTE_EXPIRADO:"O teste gratuito terminou.",
+    LIMITE_TOTAL:"Você já utilizou todos os sete orçamentos do teste.",
+    LIMITE_DIARIO:"A cota de hoje já foi utilizada. Você poderá criar outro orçamento amanhã."};
+  return m[l?.motivo] || "Confira a situação da sua licença.";
+}
+function dataHoraLicenca(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return "—";
+  return d.toLocaleString("pt-BR",{timeZone:"America/Fortaleza",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function atualizarAvisoOrcamento() {
+  const l = estadoLicenca;
+  const el = $("orcamentoLicencaAviso");
+  if (!l?.controle_ativo || l.status === "vitalicia") {
+    el.classList.add("hidden"); return;
+  }
+  $("orcamentoLicencaTexto").textContent = l.pode_criar_orcamento
+    ? "Teste gratuito: você ainda pode criar um orçamento hoje."
+    : textoMotivoLicenca(l);
+  el.classList.remove("hidden");
+}
+
+function renderizarLicenca() {
+  const l=estadoLicenca, c=estadoCobranca;
+  const ativos=l?.controle_ativo===true;
+  const vitalicia=l?.status==="vitalicia";
+  const teste=l?.status==="teste" || l?.status==="expirada" && Boolean(l?.teste_inicio);
+  $("licencaResumo").classList.toggle("hidden",!ativos || !teste || vitalicia);
+  $("licencaIniciarArea").classList.toggle("hidden",!ativos || l?.status!=="sem_licenca");
+  $("licencaAvisoPiloto").classList.toggle("hidden",c?.ambiente!=="teste");
+  // Sem consulta válida ao estado da cobrança, não habilita o checkout.
+  const compra=Boolean(l && !vitalicia && c?.disponivel===true && ["teste","producao"].includes(c.ambiente));
+  $("licencaCompraArea").classList.toggle("hidden",!compra);
+  $("licencaComprarBtn").textContent=c?.ambiente==="teste" ? "Simular compra de R$ 29,90" : "Comprar licença";
+  $("licencaAmbiente").textContent=c?.ambiente==="teste"
+      ? "AMBIENTE DE TESTE — use somente os dados de teste do Mercado Pago. Não há cobrança real nem liberação de licença real."
+      : "O pagamento será realizado no Mercado Pago. A licença será liberada após a confirmação do servidor.";
+  if (!l) $("licencaEstado").textContent = "Não foi possível consultar sua licença. Clique em Atualizar situação.";
+  else if (!ativos) $("licencaEstado").textContent = "Ambiente em preparação. Os módulos atuais permanecem disponíveis.";
+  else if (vitalicia) $("licencaEstado").textContent = "Licença vitalícia ativa.";
+  else if (l.status==="teste") $("licencaEstado").textContent = l.pode_criar_orcamento
+    ? "Teste gratuito ativo." : "Teste gratuito ativo. "+textoMotivoLicenca(l);
+  else $("licencaEstado").textContent = textoMotivoLicenca(l);
+  if (teste) {
+    $("licencaCotas").textContent = String(l.quotas_consumidas ?? 0)+" / 7";
+    $("licencaHoje").textContent = l.status==="expirada" ? "Encerrado" : l.usou_cota_hoje ? "Utilizada" : l.pode_criar_orcamento ? "Disponível" : "Indisponível";
+    $("licencaFim").textContent = dataHoraLicenca(l.teste_fim);
+  }
+  atualizarAvisoOrcamento();
+}
+
+async function atualizarPainelLicenca(mostrarErro=false) {
+  if (!usuarioAtual) return;
+  const v = ++versaoLicenca, uid=usuarioAtual.id;
+  $("licencaAtualizar").disabled=true;
+  try {
+    const [lr,cr]=await Promise.all([db.rpc("orca_status_licenca"),db.rpc("orca_cobranca_disponivel")]);
+    if (v!==versaoLicenca || usuarioAtual?.id!==uid) return;
+    estadoLicenca=lr.error?null:lr.data;
+    estadoCobranca=cr.error?null:cr.data;
+    renderizarLicenca();
+    if (mostrarErro && (lr.error || cr.error)) {
+      mostrarMensagem("licencaMensagem","Não foi possível atualizar todos os dados. Tente novamente.","error");
+    }
+    return estadoLicenca;
+  } catch {
+    if (v!==versaoLicenca || usuarioAtual?.id!==uid) return;
+    estadoLicenca=null; estadoCobranca=null; renderizarLicenca();
+    if (mostrarErro) mostrarMensagem("licencaMensagem","Falha de conexão. Atualize a situação da licença.","error");
+  } finally {
+    if (v===versaoLicenca && usuarioAtual?.id===uid) $("licencaAtualizar").disabled=false;
+  }
+}
+$("licencaTesteForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  if (!usuarioAtual || documentoBusy || !estadoLicenca?.controle_ativo || estadoLicenca.status!=="sem_licenca") return;
+  const s=sessaoLicenca, uid=usuarioAtual.id, doc=$("licencaDocumento").value.trim();
+  if (!doc || !$("licencaCiencia").checked) return;
+  if (!confirm("O dia de hoje será contado como o primeiro do teste e o documento ficará registrado para impedir a repetição. Continuar?")) return;
+  documentoBusy=true; $("licencaIniciarBtn").disabled=true;
+  esconderMensagem("licencaMensagem");
+  try {
+    const {data,error}=await db.rpc("orca_iniciar_teste",{p_documento:doc});
+    if (usuarioAtual?.id!==uid || s!==sessaoLicenca) return;
+    if (error) throw new Error("Não foi possível iniciar o teste. Tente novamente ou fale com o suporte.");
+    mostrarMensagem("licencaMensagem",data?.mensagem || "Não foi possível liberar o teste.",data?.ok===true?"success":"error");
+    if (data?.ok===true) $("licencaTesteForm").reset();
+    await atualizarPainelLicenca();
+  } catch {
+    if (usuarioAtual?.id===uid && s===sessaoLicenca) mostrarMensagem("licencaMensagem","Não foi possível confirmar o início do teste. Atualize a situação antes de tentar novamente.","error");
+  } finally {
+    if (usuarioAtual?.id===uid && s===sessaoLicenca) {
+      $("licencaDocumento").value="";
+      documentoBusy=false; $("licencaIniciarBtn").disabled=false;
+    }
+  }
+});
+
+function urlCheckoutLicenca(value) {
+  try {
+    const u=new URL(value);
+    if (u.protocol==="https:" && u.hostname==="www.mercadopago.com.br" &&
+        !u.port && !u.username && !u.password && u.pathname.startsWith("/checkout/")) return u.href;
+  } catch {}
+  return null;
+}
+async function acaoCompraLicenca(acao, silencioso=false) {
+  if (!usuarioAtual || pedidoBusy || !estadoCobranca?.disponivel) return null;
+  pedidoBusy=true;
+  const uid=usuarioAtual.id, s=sessaoLicenca, ambiente=estadoCobranca.ambiente;
+  $("licencaComprarBtn").disabled=true; $("licencaConsultarBtn").disabled=true;
+  $("licencaPedido").textContent=acao==="checkout"?"Preparando seu checkout seguro...":"Consultando pagamento...";
+  if (!silencioso) esconderMensagem("licencaMensagem");
+  try {
+    const {data,error}=await db.functions.invoke("orca-pagamentos",{body:{acao}});
+    if (usuarioAtual?.id!==uid || s!==sessaoLicenca) return null;
+    if (error) {
+      let mensagem="O serviço de pagamento não está disponível no momento. Tente novamente.";
+      if (error.context && typeof error.context.json==="function") {
+        try { const detalhe=await error.context.json(); if(typeof detalhe.mensagem==="string") mensagem=detalhe.mensagem; } catch {}
+      }
+      if (usuarioAtual?.id!==uid || s!==sessaoLicenca) return null;
+      throw new Error(mensagem);
+    }
+    $("licencaPedido").textContent=data?.mensagem || "Nenhuma informação de pagamento disponível.";
+    if (data?.ok!==true) {
+      if (data?.codigo!=="SEM_PEDIDO" && !silencioso) mostrarMensagem("licencaMensagem",data?.mensagem || "Não foi possível concluir a operação.","error");
+      return data;
+    }
+    if (data.ambiente!==ambiente) {
+      throw new Error("O ambiente do pedido não corresponde à configuração atual.");
+    }
+    if (acao==="checkout" && data.checkout_url) {
+      const url=urlCheckoutLicenca(data.checkout_url);
+      if (!url) throw new Error("O endereço de pagamento recebido não é válido.");
+      window.location.assign(url);
+    } else if (data.status==="approved") {
+      mostrarMensagem("licencaMensagem",data.ambiente==="teste"
+        ? "Pagamento de teste confirmado. Nenhuma licença real foi ativada."
+        : "Pagamento identificado. Verificando a licença no servidor.","success");
+    }
+    // Status de pagamento nunca substitui a consulta de licença.
+    await atualizarPainelLicenca();
+    return data;
+  } catch (err) {
+    if (usuarioAtual?.id===uid && s===sessaoLicenca) {
+      $("licencaPedido").textContent="Não foi possível confirmar o pedido.";
+      if (!silencioso) mostrarMensagem("licencaMensagem",err.message || "Erro na consulta.","error");
+    }
+    return null;
+  } finally {
+    if (usuarioAtual?.id===uid && s===sessaoLicenca) {
+      pedidoBusy=false; $("licencaComprarBtn").disabled=false; $("licencaConsultarBtn").disabled=false;
+    }
+  }
+}
+function iniciarCompraLicenca(){
+  if (estadoCobranca?.ambiente==="teste" && !confirm("Abrir o checkout de teste? Não use cartões, Pix ou dados de pagamento reais.")) return;
+  return acaoCompraLicenca("checkout");
+}
+function consultarCompraLicenca(){return acaoCompraLicenca("consultar");}
+async function verificarRetornoPagamento() {
+  if (!usuarioAtual || retornoEmCurso || !estadoCobranca?.disponivel) return;
+  const u=new URL(window.location.href);
+  if (u.searchParams.get("pagamento")!=="retorno") return;
+  retornoEmCurso=true;
+  // Trata o endereço apenas como aviso de retorno, não como prova de pagamento.
+  ["pagamento","payment_id","status","collection_id","collection_status","external_reference","payment_type","merchant_order_id","preference_id","site_id","processing_mode","merchant_account_id","order_id"].forEach(k=>u.searchParams.delete(k));
+  window.history.replaceState(null,"",u.pathname+u.search+u.hash);
+  const uid=usuarioAtual.id, s=sessaoLicenca;
+  let tentativas=0;
+  async function consultar() {
+    if (usuarioAtual?.id!==uid || s!==sessaoLicenca) return;
+    const p=await acaoCompraLicenca("consultar",true);
+    if (usuarioAtual?.id!==uid || s!==sessaoLicenca) return;
+    if (++tentativas>=6 || p?.ok===false && p?.codigo==="SEM_PEDIDO" ||
+        ["approved","refunded","cancelled","rejected","charged_back"].includes(p?.status) ||
+        estadoLicenca?.status==="vitalicia") {
+      retornoEmCurso=false;
+      if (p?.status!=="approved" && estadoLicenca?.status!=="vitalicia")
+        $("licencaPedido").textContent=(p?.mensagem||"Não foi possível confirmar agora.")+" Você pode consultar novamente.";
+      return;
+    }
+    timerRetorno=setTimeout(consultar,4000);
+  }
+  $("licencaPainel").scrollIntoView({block:"start"});
+  await consultar();
+}
+function abrirAjudaPrivacidade(){
+  $("ajudaPrivacidade").open=true;
+}
+
 /* INICIALIZAÇÃO E SESSÃO */
 db.auth.onAuthStateChange((event,session) => {
   if (event === "PASSWORD_RECOVERY") {
+    usuarioAtual = session?.user || null;
     recuperacaoAtiva = true;
+    $("headerActions").classList.add("hidden");
     mostrarNovaSenha();
     return;
   }
   if (event === "SIGNED_OUT") {
+    const tinhaConta = Boolean(usuarioAtual);
     usuarioAtual = null;
+    recuperacaoAtiva = false;
+    limparPainelLicenca();
     $("headerActions").classList.add("hidden");
     esconderTelasInternas();
     $("authSection").classList.remove("hidden");
     mostrarLogin();
+    if (tinhaConta) window.location.replace(window.location.pathname);
     return;
   }
-  if (session?.user && !recuperacaoAtiva) {
-    mostrarPrincipal(session.user);
+  if (session?.user && !recuperacaoAtiva && ["SIGNED_IN","INITIAL_SESSION","USER_UPDATED"].includes(event)) {
+    const user = session.user;
+    setTimeout(() => {
+      if (!recuperacaoAtiva) void mostrarPrincipal(user);
+    }, 0);
   }
 });
 
