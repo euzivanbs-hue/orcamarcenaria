@@ -75,6 +75,17 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .projeto-importacao select{margin-bottom:0}
 .legado-projetos>summary{cursor:pointer;color:var(--gold);font-weight:bold;margin:0 0 14px}
 input[readonly]{color:#ccc;cursor:default}
+.pdf-dialog{width:min(490px,calc(100% - 32px));max-height:calc(100% - 32px);overflow-y:auto;background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:0 18px 65px #0009}
+.pdf-dialog:not([open]){display:none}
+.pdf-dialog::backdrop{background:rgba(0,0,0,.72)}
+.pdf-dialog h2{margin-bottom:6px}
+.pdf-opcoes{display:grid;gap:12px;margin:20px 0}
+button.pdf-opcao{display:block;width:100%;text-align:left;background:#151515;color:var(--white);border:1px solid #555;padding:16px}
+button.pdf-opcao:hover,button.pdf-opcao:focus-visible{border-color:var(--gold);outline:2px solid var(--gold);outline-offset:1px}
+.pdf-opcao strong{display:block;font-size:16px;color:var(--gold);margin-bottom:5px}
+.pdf-opcao span{display:block;color:#ddd;font-size:13px;font-weight:normal;line-height:1.5}
+.pdf-dialog .form-actions{justify-content:flex-end}
+@media(max-width:500px){.pdf-dialog{padding:18px}}
 
 </style>
 </head>
@@ -423,6 +434,21 @@ input[readonly]{color:#ccc;cursor:default}
       <div class="table-wrap"><table><thead><tr><th>Número</th><th>Cliente</th><th>Descrição</th><th>Data</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead>
       <tbody id="orcamentosLista"><tr><td colspan="7">Carregando...</td></tr></tbody></table></div>
     </div>
+    <dialog id="pdfModeloDialog" class="pdf-dialog" aria-labelledby="pdfModeloTitulo">
+      <h2 id="pdfModeloTitulo">Gerar PDF do orçamento</h2>
+      <p id="pdfModeloIdentificacao" class="muted"></p>
+      <div class="pdf-opcoes">
+        <button type="button" class="pdf-opcao" onclick="escolherModeloPDF('detalhado')">
+          <strong>Orçamento detalhado</strong>
+          <span>Itens, quantidades, preços unitários, descontos e valor total.</span>
+        </button>
+        <button type="button" class="pdf-opcao" onclick="escolherModeloPDF('resumido')">
+          <strong>Orçamento resumido</strong>
+          <span>Descrição do projeto e valor final, sem detalhar os itens ou seus preços.</span>
+        </button>
+      </div>
+      <div class="form-actions"><button type="button" class="secondary" onclick="fecharEscolhaPDF()">Cancelar</button></div>
+    </dialog>
   </section>
 <section id="minhaMarcenariaSection" class="hidden">
   <div class="card">
@@ -2512,7 +2538,7 @@ function cancelarEdicaoRecibo() {
 
 function filtrarOrcamentos(){
  const b=($("orcamentoBusca")?.value||"").toLowerCase().trim(),a=listaOrcamentos.filter(o=>[o.numero_orcamento,o.cliente_nome,o.descricao].some(v=>String(v||"").toLowerCase().includes(b)));
- $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td>${edicaoOrcamentoBloqueada() ? "" : `<button class="small" onclick="editarOrcamento('${o.id}')">Editar</button>`}<button class="small" onclick="pdfOrcamento('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
+ $("orcamentosLista").innerHTML=a.length?a.map(o=>`<tr><td>${escaparHTML(o.numero_orcamento||"-")}</td><td>${escaparHTML(o.cliente_nome)}</td><td>${escaparHTML(o.descricao||"-")}</td><td>${escaparHTML(o.data_orcamento||"-")}</td><td>${formatarMoeda(o.valor_total)}</td><td>${escaparHTML(o.status)}</td><td>${edicaoOrcamentoBloqueada() ? "" : `<button class="small" onclick="editarOrcamento('${o.id}')">Editar</button>`}<button class="small" onclick="abrirEscolhaPDF('${o.id}')">PDF</button><button class="small danger" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="7">Nenhum orçamento encontrado.</td></tr>';
 }
 async function editarOrcamento(id){
  if(edicaoOrcamentoBloqueada())return mostrarMensagem("orcamentosMessage",mensagemEdicaoOrcamento(),"error");
@@ -2533,29 +2559,58 @@ async function excluirOrcamento(id){
 }
 
 
-async function pdfOrcamento(id) {
-  const o = listaOrcamentos.find(x => x.id === id);
-  if (!o) return;
-
-  const { data: marcenaria } = await db
-    .from("minha_marcenaria")
-    .select("*")
-    .eq("user_id", usuarioAtual.id)
-    .maybeSingle();
-
-  const { data, error } = await db
-    .from("itens_orcamento")
-    .select("*")
-    .eq("orcamento_id", id)
-    .eq("user_id", usuarioAtual.id);
-
-  if (error) {
-    return mostrarMensagem(
-      "orcamentosMessage",
-      "Erro ao gerar documento: " + error.message,
-      "error"
-    );
+function abrirEscolhaPDF(id) {
+  if(!usuarioAtual)return;
+  const o=listaOrcamentos.find(x=>x.id===id);
+  if(!o)return;
+  const dialog=$("pdfModeloDialog");
+  dialog.dataset.orcamentoId=id;
+  $("pdfModeloIdentificacao").textContent=(o.numero_orcamento||"Orçamento")+
+    (o.cliente_nome?" — "+o.cliente_nome:"");
+  if(typeof dialog.showModal==="function"){
+    if(!dialog.open)dialog.showModal();
+  }else{
+    dialog.setAttribute("open","");
   }
+}
+function fecharEscolhaPDF() {
+  const dialog=$("pdfModeloDialog");
+  delete dialog.dataset.orcamentoId;
+  if(typeof dialog.close==="function")dialog.close();
+  else dialog.removeAttribute("open");
+}
+function escolherModeloPDF(modelo) {
+  if(!["detalhado","resumido"].includes(modelo))return;
+  const id=$("pdfModeloDialog").dataset.orcamentoId;
+  fecharEscolhaPDF();
+  if(id)void pdfOrcamento(id,modelo);
+}
+async function pdfOrcamento(id,modelo) {
+  if(!usuarioAtual || !["detalhado","resumido"].includes(modelo))return;
+  const o=listaOrcamentos.find(x=>x.id===id);
+  if(!o)return;
+  const uid=usuarioAtual.id;
+  const detalhado=modelo==="detalhado";
+  // Abra a janela no clique, antes das consultas, para evitar bloqueio de pop-ups.
+  const w=window.open("","_blank");
+  if(!w)return mostrarMensagem("orcamentosMessage","Permita pop-ups para gerar o PDF.","error");
+  try {
+    w.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Preparando orçamento</title><body style="font-family:Arial;padding:24px">Preparando orçamento...</body></html>');
+    w.document.close();
+    const [empresa,itens]=await Promise.all([
+      db.from("minha_marcenaria")
+        .select("nome_fantasia,razao_social,documento,logradouro,numero,complemento,bairro,cidade,estado,cep,telefone,whatsapp,email,logo_url,chave_pix")
+        .eq("user_id",uid).maybeSingle(),
+      // O formato resumido nem consulta os itens. O detalhado usa apenas os campos de venda.
+      detalhado ? db.from("itens_orcamento")
+        .select("descricao,quantidade,unidade,valor_unitario,valor_total")
+        .eq("orcamento_id",id).eq("user_id",uid)
+        : Promise.resolve({data:[],error:null})
+    ]);
+    if(usuarioAtual?.id!==uid || w.closed){if(!w.closed)w.close();return;}
+    if(empresa.error || itens.error)throw new Error((empresa.error||itens.error).message);
+    const marcenaria=empresa.data;
+    const data=itens.data||[];
 
   // Formata datas para o padrão brasileiro
   function formatarDataPDF(valor) {
@@ -2608,7 +2663,7 @@ async function pdfOrcamento(id) {
     ? formatarDataPDF(o.validade)
     : calcularValidade(dataBase);
 
-  const rows = (data || []).map(i => `
+  const rows = detalhado ? data.map(i => `
     <tr>
       <td>${escaparHTML(i.descricao)}</td>
       <td>${escaparHTML(i.quantidade)}</td>
@@ -2616,7 +2671,7 @@ async function pdfOrcamento(id) {
       <td>${formatarMoeda(i.valor_unitario)}</td>
       <td>${formatarMoeda(i.valor_total)}</td>
     </tr>
-  `).join("");
+  `).join("") : "";
 
   const desconto = Number(o.desconto || 0);
   const total = Number(o.valor_total || 0);
@@ -2672,16 +2727,7 @@ async function pdfOrcamento(id) {
     ? `<p><b>Chave Pix:</b> ${escaparHTML(marcenaria.chave_pix)}</p>`
     : "";
 
-  const w = window.open("", "_blank");
-
-  if (!w) {
-    return mostrarMensagem(
-      "orcamentosMessage",
-      "Permita pop-ups para gerar o PDF.",
-      "error"
-    );
-  }
-
+  w.document.open();
   w.document.write(`
     <!doctype html>
     <html lang="pt-BR">
@@ -2762,6 +2808,13 @@ async function pdfOrcamento(id) {
           padding-top: 12px;
         }
 
+        .total-resumido {
+          margin-top: 28px;
+          margin-bottom: 26px;
+          padding: 16px 12px;
+          border-bottom: 1px solid #bbb;
+        }
+
         @media print {
           body {
             padding: 15px;
@@ -2785,33 +2838,20 @@ async function pdfOrcamento(id) {
         <b>Validade:</b> ${escaparHTML(validadePDF)}
       </p>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Descrição</th>
-            <th>Qtd.</th>
-            <th>Un.</th>
-            <th>Preço unitário</th>
-            <th>Total</th>
-          </tr>
-        </thead>
+      ${detalhado ? `
+        <table>
+          <thead>
+            <tr><th>Descrição</th><th>Qtd.</th><th>Un.</th><th>Preço unitário</th><th>Total</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="resumo">
+          <p><b>Subtotal:</b> ${formatarMoeda(subtotal)}</p>
+          ${desconto > 0 ? `<p class="desconto"><b>Desconto concedido:</b> - ${formatarMoeda(desconto)}</p>` : ""}
+        </div>
+      ` : ""}
 
-        <tbody>
-          ${rows}
-        </tbody>
-      </table>
-
-      <div class="resumo">
-        <p><b>Subtotal:</b> ${formatarMoeda(subtotal)}</p>
-
-        ${desconto > 0 ? `
-          <p class="desconto">
-            <b>Desconto concedido:</b> - ${formatarMoeda(desconto)}
-          </p>
-        ` : ""}
-      </div>
-
-      <p class="total">
+      <p class="total${detalhado?"":" total-resumido"}">
         Total a pagar: ${formatarMoeda(total)}
       </p>
 
@@ -2865,6 +2905,10 @@ async function pdfOrcamento(id) {
   `);
 
   w.document.close();
+  } catch (e) {
+    if(!w.closed)w.close();
+    if(usuarioAtual?.id===uid)mostrarMensagem("orcamentosMessage","Erro ao gerar documento: "+(e?.message||"Não foi possível preparar o PDF."),"error");
+  }
 }
 
 /* LICENÇA E CHECKOUT — apenas consulta de estado e ações autenticadas.
