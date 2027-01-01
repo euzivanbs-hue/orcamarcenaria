@@ -295,19 +295,19 @@ input[readonly]{color:#ccc;cursor:default}
             <select id="materialCategoria" onchange="alterarCategoriaMaterial()">
               <option value="">Selecione uma categoria</option>
               <option value="Acabamento">Acabamento</option>
+              <option value="Bucha">Bucha</option>
+              <option value="Cantoneira">Cantoneira</option>
+              <option value="Compensado">Compensado</option>
               <option value="Corrediça">Corrediça</option>
               <option value="Dobradiça">Dobradiça</option>
-              <option value="Pistão">Pistão</option>
-              <option value="Rodízio">Rodízio</option>
-              <option value="Perfil">Perfil</option>
-              <option value="Puxador">Puxador</option>
-              <option value="Cantoneira">Cantoneira</option>
-              <option value="Parafuso">Parafuso</option>
               <option value="Kit de correr">Kit de correr</option>
-              <option value="Bucha">Bucha</option>
-              <option value="MDF">MDF</option>
               <option value="Madeira">Madeira</option>
-              <option value="Compensado">Compensado</option>
+              <option value="MDF">MDF</option>
+              <option value="Parafuso">Parafuso</option>
+              <option value="Perfil">Perfil</option>
+              <option value="Pistão">Pistão</option>
+              <option value="Puxador">Puxador</option>
+              <option value="Rodízio">Rodízio</option>
               <option value="__orca_nova_categoria__">Outro (cadastrar categoria)</option>
             </select>
             <div id="materialNovaCategoriaArea" class="hidden">
@@ -613,7 +613,6 @@ input[readonly]{color:#ccc;cursor:default}
         <div class="grid">
           <div><label for="modeloNome">Nome do projeto *</label><input id="modeloNome" required maxlength="200" placeholder="Ex.: Cozinha completa"></div>
           <div><label for="modeloDescricao">Descrição do projeto</label><input id="modeloDescricao" maxlength="4000" placeholder="Ex.: Cozinha planejada em MDF"></div>
-          <div><label for="modeloPrazo">Prazo de entrega</label><input id="modeloPrazo" maxlength="500" placeholder="Ex.: 30 dias úteis"></div>
         </div>
         <h3>Itens do projeto</h3>
         <p class="muted">Cadastre materiais, serviços, mão de obra, quantidades e preços que serão copiados para o orçamento.</p>
@@ -1043,7 +1042,8 @@ async function excluirCliente(id) {
 }
 
 /* MATERIAIS */
-const categoriasPadrao = ["Acabamento","Corrediça","Dobradiça","Pistão","Rodízio","Perfil","Puxador","Cantoneira","Parafuso","Kit de correr","Bucha","MDF","Madeira","Compensado"];
+const categoriasPadrao = ["Acabamento","Bucha","Cantoneira","Compensado","Corrediça","Dobradiça","Kit de correr","Madeira","MDF","Parafuso","Perfil","Pistão","Puxador","Rodízio"];
+const comparadorCategorias = new Intl.Collator("pt-BR",{sensitivity:"base",numeric:true});
 const novaCategoriaValor = "__orca_nova_categoria__";
 let listaCategoriasMateriais = [];
 function chaveCategoria(nome) { return String(nome || "").trim().toLocaleLowerCase("pt-BR"); }
@@ -1054,12 +1054,13 @@ function categoriasDisponiveis() {
     const nome=String(v||"").trim(), chave=chaveCategoria(nome);
     if(nome && nome!==novaCategoriaValor && !map.has(chave)) map.set(chave,nome);
   });
-  return [...map.values()];
+  return [...map.values()].sort(comparadorCategorias.compare);
 }
 function renderizarCategoriasMaterial(selecionada=$("materialCategoria").value) {
   const el=$("materialCategoria");
   const categorias=categoriasDisponiveis();
   if(selecionada && selecionada!==novaCategoriaValor && !categorias.some(c=>chaveCategoria(c)===chaveCategoria(selecionada))) categorias.push(selecionada);
+  categorias.sort(comparadorCategorias.compare);
   el.innerHTML='<option value="">Selecione uma categoria</option>'+categorias.map(c=>`<option value="${escaparHTML(c)}">${escaparHTML(c==="Outro"?"Outro (categoria anterior)":c)}</option>`).join("")+
     '<option value="__orca_nova_categoria__">Outro (cadastrar categoria)</option>';
   el.value=selecionada===novaCategoriaValor?novaCategoriaValor:
@@ -1423,7 +1424,6 @@ function editarModeloProjeto(id) {
   $("modeloId").value=p.id;
   $("modeloNome").value=p.nome||"";
   $("modeloDescricao").value=p.descricao||"";
-  $("modeloPrazo").value=p.prazo_entrega||"";
   $("modeloDesconto").value=p.desconto||0;
   $("modeloPagamento").value=p.condicoes_pagamento||"";
   $("modeloObservacoes").value=p.observacoes||"";
@@ -1451,7 +1451,7 @@ async function salvarModeloProjeto(e) {
     return mostrarMensagem("modelosMessage","Informe o nome e de 1 a 500 itens válidos, com descrição, quantidade e preços.","error");
   if(!Number.isFinite(desconto)||desconto<0||Math.round(desconto*100)>subtotal)
     return mostrarMensagem("modelosMessage","O desconto deve ser válido e não maior que o subtotal.","error");
-  const dados={nome,descricao:$("modeloDescricao").value.trim(),prazo_entrega:$("modeloPrazo").value.trim(),desconto,condicoes_pagamento:$("modeloPagamento").value.trim(),observacoes:$("modeloObservacoes").value.trim()};
+  const dados={nome,descricao:$("modeloDescricao").value.trim(),desconto,condicoes_pagamento:$("modeloPagamento").value.trim(),observacoes:$("modeloObservacoes").value.trim()};
   const btn=$("modeloSaveButton"), texto=btn.textContent;
   salvandoModelo=true; btn.disabled=true; btn.textContent="Salvando...";
   let salvo=false;
@@ -1496,11 +1496,11 @@ function aplicarModeloOrcamento() {
   const p=listaModelosProjetos.find(x=>x.id===$("orcamentoModelo").value);
   if(!p || !Array.isArray(p.itens) || !p.itens.length)return;
   const existeConteudo=lerItensOrcamento().some(i=>i.descricao||i.material_id||i.custo_unitario||i.valor_unitario)
-    ||["orcamentoDescricao","orcamentoPrazo","orcamentoPagamento","orcamentoObservacoes"].some(id=>$(id).value.trim())
+    ||["orcamentoDescricao","orcamentoPagamento","orcamentoObservacoes"].some(id=>$(id).value.trim())
     ||Number($("orcamentoDesconto").value||0)!==0;
-  if(existeConteudo&&!confirm("Substituir os itens e dados comerciais deste novo orçamento pelos do projeto selecionado? O cliente e as datas serão mantidos."))return;
+  if(existeConteudo&&!confirm("Substituir os itens e dados comerciais deste novo orçamento pelos do projeto selecionado? O cliente, as datas e o prazo de entrega serão mantidos."))return;
   $("orcamentoDescricao").value=p.descricao||p.nome||"";
-  $("orcamentoPrazo").value=p.prazo_entrega||"";
+  // Prazo de entrega e definido no orcamento, nunca no modelo.
   $("orcamentoDesconto").value=p.desconto||0;
   $("orcamentoPagamento").value=p.condicoes_pagamento||"";
   $("orcamentoObservacoes").value=p.observacoes||"";
