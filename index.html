@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OrçaMarcenaria</title>
+<meta name="theme-color" content="#111111">
+<meta name="application-name" content="OrçaMarcenaria">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./orca-icon-192.png">
+<link rel="apple-touch-icon" href="./orca-icon-192.png">
+<script defer src="./pwa.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script><style>
 :root{--gold:#d4af37;--bg:#111;--panel:#1c1c1c;--line:#333;--muted:#aaa;--white:#f5f5f5}
 *{box-sizing:border-box}
@@ -75,6 +81,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .projeto-importacao select{margin-bottom:0}
 .legado-projetos>summary{cursor:pointer;color:var(--gold);font-weight:bold;margin:0 0 14px}
 input[readonly]{color:#ccc;cursor:default}
+#pwaInstallButton{margin-left:auto;border:1px solid var(--gold);padding:9px 12px;white-space:nowrap;color:var(--gold);background:transparent}
+#pwaInstallButton:hover{background:#292314}
+#pwaInstallButton:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#pwaHelpDialog p{line-height:1.6;margin:10px 0}
+#pwaHelpDialog ol{padding-left:22px;color:#eee;line-height:1.65;margin:10px 0 18px}
+#userLabel{overflow-wrap:anywhere}
+@media(max-width:600px){#headerActions{width:100%;align-items:center;justify-content:space-between}#pwaInstallButton{margin-left:auto;white-space:normal}}
 .pdf-dialog{width:min(490px,calc(100% - 32px));max-height:calc(100% - 32px);overflow-y:auto;background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:0 18px 65px #0009}
 .pdf-dialog:not([open]){display:none}
 .pdf-dialog::backdrop{background:rgba(0,0,0,.72)}
@@ -93,11 +106,19 @@ button.pdf-opcao:hover,button.pdf-opcao:focus-visible{border-color:var(--gold);o
 
 <header>
   <div class="logo">✦ OrçaMarcenaria</div>
+  <button type="button" id="pwaInstallButton" class="small hidden">Instalar aplicativo</button>
   <div id="headerActions" class="top-actions hidden">
     <span id="userLabel" class="muted"></span>
     <button class="secondary" onclick="sair()">Sair</button>
   </div>
 </header>
+<dialog id="pwaHelpDialog" class="pdf-dialog" aria-labelledby="pwaHelpTitle">
+  <h2 id="pwaHelpTitle">Instalar OrçaMarcenaria</h2>
+  <p id="pwaHelpIntro">Abra o aplicativo pelo ícone na sua tela inicial.</p>
+  <ol id="pwaHelpSteps"></ol>
+  <p class="muted">O OrçaMarcenaria precisa de internet para consultar e salvar os dados.</p>
+  <div class="form-actions"><button id="pwaHelpClose" class="secondary" type="button">Fechar</button></div>
+</dialog>
 
 <div class="container">
 
