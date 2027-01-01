@@ -61,6 +61,15 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 button:disabled{opacity:.55;cursor:not-allowed}
 #ajudaPrivacidade summary{cursor:pointer;color:var(--gold);font-weight:bold}
 #ajudaPrivacidade p{font-size:14px}
+.documento-legal{border-top:1px solid var(--line);padding:14px 0}
+.documento-legal summary{cursor:pointer;color:var(--gold);font-weight:bold}
+.documento-conteudo{max-width:860px;margin:14px 0 6px}
+.documento-conteudo h3{color:var(--gold);font-size:16px;margin:20px 0 8px}
+.documento-conteudo p{font-size:14px;line-height:1.65;margin:0 0 12px}
+#documentosPainel .licenca-check{margin:10px 0}
+#documentosPainel p{margin:8px 0}
+.legal-links{font-size:13px;line-height:1.5;color:#ddd}
+
 </style>
 </head>
 <body>
@@ -100,6 +109,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <input id="signupPassword" type="password" placeholder="Mínimo de 6 caracteres">
         <label>Confirmar senha</label>
         <input id="signupConfirm" type="password" placeholder="Repita a senha">
+        <label class="licenca-check"><input id="signupAceite" type="checkbox"> <span>Li os <a href="#termosUso" onclick="mostrarDocumentoLegal('termosUso');return false">Termos de uso</a> e a <a href="#politicaPrivacidade" onclick="mostrarDocumentoLegal('politicaPrivacidade');return false">Política de privacidade</a>. Confirmarei o aceite ao entrar na conta.</span></label>
         <button style="width:100%" onclick="cadastrar()">Criar conta</button>
         <p><a href="#" onclick="mostrarLogin();return false">Voltar para entrar</a></p>
       </div>
@@ -131,6 +141,17 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <p>Seu ambiente de gestão está pronto para começar.</p>
     </div>
 
+    <div id="documentosPainel" class="card hidden">
+      <h2>Termos de uso e privacidade</h2>
+      <p id="documentosEstado" role="status" aria-live="polite">Consultando o seu aceite...</p>
+      <p><a href="#termosUso" onclick="mostrarDocumentoLegal('termosUso');return false">Ler os termos de uso</a> · <a href="#politicaPrivacidade" onclick="mostrarDocumentoLegal('politicaPrivacidade');return false">Ler a política de privacidade</a> · <a href="#" onclick="baixarDocumentosLegais();return false">Salvar uma cópia</a></p>
+      <div id="documentosAceiteArea" class="hidden">
+        <label class="licenca-check"><input id="documentosAceito" type="checkbox"> <span>Li e concordo com os Termos de uso e declaro ciência da Política de privacidade.</span></label>
+        <button type="button" id="documentosAceitarBtn" onclick="aceitarDocumentos()">Registrar aceite</button>
+      </div>
+      <div id="documentosMensagem" class="message hidden" role="status" aria-live="polite"></div>
+    </div>
+
     <div id="licencaPainel" class="card" aria-labelledby="licencaTitulo">
       <div class="licenca-topo">
         <div>
@@ -151,7 +172,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <form id="licencaTesteForm" autocomplete="off">
           <label for="licencaDocumento">CPF ou CNPJ</label>
           <input id="licencaDocumento" type="text" maxlength="24" required autocomplete="off" placeholder="Digite seu CPF ou CNPJ">
-          <p class="muted">O documento será processado no servidor para validar o cadastro e gerar um identificador protegido, usado para impedir testes repetidos, inclusive após a exclusão da conta. <a href="#ajudaPrivacidade" onclick="abrirAjudaPrivacidade()">Saiba mais</a>.</p>
+          <p class="muted">O documento é validado no servidor e gera um identificador protegido para evitar testes repetidos, inclusive após a exclusão da conta. O registro de controle não armazena o número original. <a href="#politicaPrivacidade" onclick="mostrarDocumentoLegal('politicaPrivacidade');return false">Saiba mais</a>.</p>
           <label class="licenca-check"><input id="licencaCiencia" type="checkbox" required> Li as regras acima e quero iniciar meu teste gratuito.</label>
           <div class="form-actions"><button type="submit" id="licencaIniciarBtn">Iniciar teste gratuito</button></div>
         </form>
@@ -160,11 +181,12 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <div class="licenca-oferta">
           <div>
             <h3>Licença vitalícia</h3>
-            <p>Acesso mediante pagamento único, sem mensalidade.</p>
+            <p>Pagamento único, sem mensalidade. Licença vinculada à sua conta.</p>
           </div>
           <strong class="licenca-preco">R$ 29,90</strong>
         </div>
         <p id="licencaAmbiente" class="muted"></p>
+        <p class="muted">Confira os <a href="#termosUso" onclick="mostrarDocumentoLegal('termosUso');return false">Termos de uso</a>, incluindo as regras da licença e o direito de arrependimento, antes de pagar.</p>
         <div class="form-actions">
           <button type="button" id="licencaComprarBtn" onclick="iniciarCompraLicenca()">Comprar licença</button>
           <button type="button" class="secondary" id="licencaConsultarBtn" onclick="consultarCompraLicenca()">Consultar pagamento</button>
@@ -626,20 +648,20 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 <div class="container">
   <details id="ajudaPrivacidade" class="card">
-    <summary>Ajuda, regras do teste e privacidade</summary>
-    <h3 style="margin-top:18px">Central de ajuda</h3>
-    <p><b>Não recebi o e-mail de confirmação.</b> Confira a pasta de spam e o endereço informado. Se continuar sem receber, contate o suporte. Durante a preparação, o envio de e-mails ainda está sendo configurado.</p>
-    <p><b>Como funciona o teste?</b> São sete dias corridos, contando o dia da ativação, com um novo orçamento por dia e até sete ao todo. A edição de orçamentos é exclusiva da licença vitalícia. Excluir um orçamento não devolve a cota. O CPF/CNPJ só pode ser usado para iniciar um teste. Após o fim do teste, os dados existentes permanecem disponíveis para consulta, emissão de documentos e exclusão, mas novas gravações exigem licença ativa.</p>
-    <p><b>Como comprar?</b> Quando a compra estiver disponível, acesse Minha licença. A confirmação depende do servidor. No ambiente de teste, não use dinheiro nem dados de pagamento reais.</p>
-    <p><b>Suporte:</b> <a href="mailto:suporte.orcamarcenaria@gmail.com">suporte.orcamarcenaria@gmail.com</a>.</p>
-    <h3>Informações de privacidade durante a implantação</h3>
-    <p>O aplicativo usa Supabase para autenticação e armazenamento dos dados informados na conta e nos módulos. Os registros de clientes, materiais, orçamentos, projetos, contratos, recibos e empresa servem para a gestão da marcenaria e geração de documentos.</p>
-    <p>Para o teste gratuito, o CPF ou CNPJ é processado no servidor. O controle mantém um identificador derivado com chave protegida, inclusive após a exclusão da conta, para evitar repetição do benefício. Não envie documentos de terceiros para o teste.</p>
-    <p>O checkout é realizado pelo Mercado Pago. A integração usa informações do pedido para verificar a situação do pagamento; os dados de cartão devem ser informados somente no checkout do provedor. Em caso de dúvida sobre seus dados, correção, exclusão ou acesso, utilize o canal de suporte acima.</p>
-    <p class="muted">Versão de preparação e teste. Os textos completos de termos e política de privacidade serão revisados antes da liberação comercial.</p>
+    <summary>Central de ajuda</summary>
+    <h3 style="margin-top:18px">Precisa de ajuda?</h3>
+    <p><b>Não recebi o e-mail.</b> Confira o endereço e a pasta de spam. Solicite uma nova mensagem somente se necessário. Fale com o suporte se continuar sem receber.</p>
+    <p><b>Teste gratuito.</b> Sete dias corridos, um novo orçamento por dia e até sete no total. Não permite editar orçamentos; a exclusão não devolve a cota. O CPF/CNPJ é solicitado apenas para ativação do teste.</p>
+    <p><b>Como comprar?</b> Acesse Minha licença. A confirmação depende do servidor. No ambiente de teste, não use dados de pagamento reais.</p>
+    <p><b>Cancelamento, reembolso, exclusão de conta e privacidade:</b> escreva para <a href="mailto:suporte.orcamarcenaria@gmail.com">suporte.orcamarcenaria@gmail.com</a>. Não envie senhas ou dados de cartão.</p>
   </details>
+  <div class="card" id="documentosLegais">
+    <h2>Documentos legais</h2>
+    <details id="termosUso" class="documento-legal"><summary>Termos de uso</summary><div class="documento-conteudo"><p class="muted">Versão 2027-01-01-v1 — 01/01/2027</p><h3>1. Fornecedor e contato</h3><p>O OrçaMarcenaria é fornecido por Euzivan B. da Silva, nome fantasia EPL Design, CNPJ 50.984.924/0001-48, com endereço na Rua Elias Cavalcante de Albuquerque, 25, Cristo, João Pessoa/PB, CEP 58071-580. Atendimento, reclamações, exercício de direitos e cancelamento: suporte.orcamarcenaria@gmail.com.</p><h3>2. O serviço</h3><p>O OrçaMarcenaria é uma aplicação web de gestão de marcenarias, acessível por navegador com internet. Permite cadastrar clientes e materiais, elaborar orçamentos, acompanhar projetos, gerar contratos, recibos e documentos PDF, e registrar dados da marcenaria. Os cálculos dependem dos dados fornecidos pelo usuário. Modelos de documentos são auxiliares de trabalho e devem ser conferidos e adaptados antes do uso; não substituem orientação profissional individualizada. Os serviços de fabricação, venda e instalação contratados entre marcenaria e cliente são de responsabilidade das respectivas partes.</p><h3>3. Conta e segurança</h3><p>O cadastro utiliza nome, endereço de e-mail e senha. O usuário deve confirmar seu e-mail, usar dados corretos, proteger sua senha e comunicar acessos indevidos pelo canal de suporte. Os dados de uma conta destinam-se ao seu titular e pessoas por ele autorizadas. Não compartilhe sua senha. O acesso é destinado a pessoas capazes de contratar ou representantes autorizados da empresa.</p><h3>4. Teste gratuito — regras e limitações</h3><p>O teste é opcional, gratuito e dura sete dias corridos, contando o dia da ativação como o primeiro, pelo horário de Brasília. Permite criar um orçamento por dia, até sete no total. Orçamentos criados no teste não podem ser editados; podem ser consultados, impressos e excluídos. Excluir um orçamento não devolve sua cota. Para ativar o teste, é obrigatório informar seu próprio CPF ou o CNPJ da empresa que você representa. Cada documento pode iniciar somente um teste, inclusive após a exclusão da conta. O servidor verifica a validade formal do documento e armazena um identificador protegido para impedir reutilização do benefício. O teste não exige meio de pagamento, não gera cobrança automática e não se converte automaticamente em licença paga. Após o vencimento, os dados existentes podem ser consultados, impressos e excluídos, mas novas gravações exigem licença ativa.</p><h3>5. Licença vitalícia — preço e acesso</h3><p>A licença vitalícia do OrçaMarcenaria custa R$ 29,90, em pagamento único, sem mensalidade ou renovação automática. A licença é vinculada à conta adquirente e libera a criação e edição de orçamentos sem as cotas do teste e os módulos disponibilizados na versão contratada. O acesso é por prazo indeterminado, mediante a licença adquirida, enquanto o serviço estiver em funcionamento; não é assinatura, não inclui automaticamente produtos futuros vendidos separadamente e não implica transferência da propriedade intelectual do software. Eventual descontinuidade será comunicada antecipadamente na medida possível e tratada com respeito aos direitos do consumidor, sem afastar as obrigações legais do fornecedor. O preço da licença desta oferta é informado antes de concluir o pedido; eventuais condições de parcelamento ou encargos serão exibidos no checkout antes da confirmação. A compra direta não exige CPF/CNPJ adicional neste aplicativo; o provedor de pagamento pode solicitar dados necessários à transação.</p><h3>6. Pagamento e confirmação</h3><p>O pagamento é realizado no checkout do Mercado Pago, pelos meios disponibilizados na transação. Antes de confirmar, confira a conta, o valor, o meio de pagamento e as condições exibidas. A licença será ativada depois de o servidor verificar a confirmação do pagamento recebido do provedor. Pedidos pendentes ou não aprovados não liberam a licença. O usuário pode consultar o estado do pedido em Minha licença. O comprovante do provedor e a versão destes termos podem ser conservados pelo usuário. Quando houver estorno, cancelamento ou contestação confirmada que desfaça a compra, a licença vinculada à compra poderá ser desativada, observados seus direitos legais. Durante a implantação, o ambiente de teste não gera cobranças reais nem concede licenças comerciais.</p><h3>7. Arrependimento, cancelamento e reembolso</h3><p>Nas contratações a distância sujeitas ao Código de Defesa do Consumidor, você pode exercer o direito de arrependimento no prazo legal de sete dias, a partir da contratação ou do recebimento do serviço, conforme aplicável. Para solicitar, envie mensagem para suporte.orcamarcenaria@gmail.com, com o e-mail da conta e a referência do pedido, se disponível. Não envie senhas ou dados completos do cartão. O fornecedor confirmará o recebimento do pedido e providenciará a devolução integral dos valores pagos, nos termos da legislação aplicável, utilizando o fluxo de estorno do meio de pagamento sempre que possível. Após esse prazo, permanecem os demais direitos legais, inclusive nas situações de falha, vício ou descumprimento da oferta. Não há cobrança recorrente a cancelar.</p><h3>8. Dados e conteúdo do usuário</h3><p>Os registros da marcenaria e de seus clientes permanecem vinculados à conta. O usuário deve utilizar somente dados necessários à sua atividade e possuir fundamento adequado para tratá-los. Não utilize o aplicativo para fraudes, conteúdo ilícito, invasão ou tentativa de contornar a licença. O fornecedor poderá restringir uso abusivo comprovado, de forma proporcional e com canal de contestação, preservados os direitos legais. Recomenda-se guardar cópias dos documentos importantes em local seguro. O tratamento de dados pessoais é explicado na Política de Privacidade.</p><h3>9. Atendimento, disponibilidade e atualizações</h3><p>Para informações, problemas técnicos, reclamações, cancelamento, direitos de privacidade ou solicitação de exclusão da conta, utilize suporte.orcamarcenaria@gmail.com. O fornecedor dará confirmação de recebimento e encaminhamento às demandas de consumo dentro dos prazos legais, inclusive resposta em até cinco dias quando aplicável ao comércio eletrônico. O serviço pode passar por manutenção e atualizações de segurança. Alterações materiais dos termos serão informadas, com novo aceite quando necessário, sem retirada retroativa de direitos adquiridos. A legislação brasileira e o foro legalmente competente aplicam-se, preservados os direitos do consumidor.</p></div></details><details id="politicaPrivacidade" class="documento-legal"><summary>Política de privacidade</summary><div class="documento-conteudo"><p class="muted">Versão 2027-01-01-v1 — 01/01/2027</p><h3>1. Quem é responsável e quem pode ser contatado</h3><p>O responsável pelo tratamento de dados relacionados à conta, à licença, ao suporte e ao funcionamento do OrçaMarcenaria é Euzivan B. da Silva, nome fantasia EPL Design, CNPJ 50.984.924/0001-48, Rua Elias Cavalcante de Albuquerque, 25, Cristo, João Pessoa/PB, CEP 58071-580. Canal de atendimento de privacidade: suporte.orcamarcenaria@gmail.com. Para dados dos clientes finais que a marcenaria insere em sua conta, a própria marcenaria determina as finalidades do tratamento; o OrçaMarcenaria presta o serviço de armazenamento e processamento necessário à gestão desses registros, conforme as instruções lícitas do usuário.</p><h3>2. Dados da conta e da prestação do serviço</h3><p>Tratamos nome, e-mail, identificador da conta, informações de autenticação, situação da licença, aceite dos documentos (versão e data), informações de segurança, uso e suporte. A senha é tratada pelo serviço de autenticação Supabase; não é exibida na interface administrativa do aplicativo. Esses dados servem para cadastrar, autenticar, prestar o serviço, confirmar e recuperar a conta, registrar a contratação, manter a segurança e atender solicitações.</p><h3>3. CPF/CNPJ e teste gratuito</h3><p>O CPF ou CNPJ do titular ou da empresa representada é obrigatório somente se o usuário optar pelo teste gratuito. A compra direta não exige esse documento adicional no OrçaMarcenaria. O documento informado para o teste é validado no servidor e usado para gerar um identificador derivado por HMAC-SHA256 com chave mantida em ambiente protegido. O cadastro de controle do teste não guarda o número original do documento: guarda o identificador derivado, o vínculo com a conta e informações de utilização. Esse identificador não é declarado anônimo; pode continuar sendo dado pessoal pseudonimizado. Sua finalidade é impedir a concessão repetida do teste, inclusive após a exclusão da conta. Enquanto o benefício de teste existir e a finalidade permanecer necessária, sua retenção será reavaliada periodicamente e diante de solicitações dos titulares. O usuário não deve informar documento de terceiros sem autorização. Documentos cadastrados em Minha marcenaria, Clientes, contratos ou recibos têm finalidades distintas e são armazenados nos respectivos registros da conta.</p><h3>4. Dados dos módulos e logomarca</h3><p>Por escolha do usuário, o aplicativo pode armazenar dados comerciais e cadastrais da marcenaria, seus fornecedores e seus clientes, como nome, telefone, e-mail, endereço, CPF/CNPJ, dados de projetos, preços, custos, condições de pagamento, contratos, recibos, observações, dados bancários ou chave Pix informados para documentos e logomarca. Estes dados são utilizados para disponibilizar os módulos e gerar os documentos solicitados. Insira apenas informações necessárias, autorizadas e pertinentes; evite dados sensíveis em campos de texto livre. A logomarca enviada é armazenada em endereço público destinado à exibição em documentos: não envie documentos de identificação, fotos privadas ou outras informações que não devam ser divulgadas como logomarca.</p><h3>5. Compras e pagamentos</h3><p>O checkout é hospedado pelo Mercado Pago, que trata os dados de pagamento necessários conforme suas próprias condições e política. O OrçaMarcenaria não solicita nem armazena número completo de cartão ou código de segurança no aplicativo. Para confirmar pedidos e licenças, o servidor recebe e registra identificadores de pedido, valor, ambiente, situação, referências de transação e dados técnicos estritamente necessários à verificação. O Mercado Pago pode solicitar CPF/CNPJ e outros dados no checkout para processar o pagamento, segurança ou cumprimento de obrigações legais. Não informe dados de pagamento no suporte.</p><h3>6. Fundamentos e finalidades</h3><p>O tratamento necessário ao cadastro, à gestão da conta e à licença está relacionado à execução do contrato e às medidas solicitadas antes da contratação. A prevenção de uso abusivo do teste e a segurança podem se apoiar em legítimo interesse, observados necessidade, proporcionalidade, transparência, direitos do titular e avaliação de balanceamento. Obrigações fiscais, contábeis ou legais e o exercício regular de direitos podem exigir tratamento específico. O aceite dos termos documenta a contratação; a ciência desta política não constitui autorização genérica para finalidades adicionais. Quando o consentimento for exigido para uma finalidade específica, será solicitado separadamente.</p><h3>7. Operadores, provedores e transferências internacionais</h3><p>A infraestrutura usa Supabase para autenticação, banco, armazenamento e funções de servidor; GitHub Pages para hospedagem da interface; serviços de distribuição de código para carregar dependências; Google/Gmail para envio de mensagens de autenticação e suporte; e Mercado Pago para checkout e confirmação. Esses serviços recebem as informações necessárias às respectivas funções. Alguns serviços podem processar dados fora do Brasil, inclusive a infraestrutura do banco nos Estados Unidos. As transferências internacionais devem observar a LGPD, os mecanismos aplicáveis e as garantias contratuais e de segurança exigidas. O titular pode solicitar informações sobre esses mecanismos ao canal de privacidade. Não comercializamos dados pessoais nem utilizamos os registros inseridos nos módulos para publicidade própria.</p><h3>8. Armazenamento local e registros técnicos</h3><p>O navegador pode manter a sessão de autenticação e informações técnicas necessárias ao funcionamento do aplicativo. O usuário pode encerrar a sessão e limpar os dados do navegador. Provedores de infraestrutura podem gerar registros de acesso, identificadores técnicos, endereço IP, horários e eventos de segurança. Esses registros são utilizados para operação, diagnóstico, prevenção de fraude e cumprimento de obrigações legais, observados os prazos aplicáveis. Não há integração de publicidade comportamental no código atual do OrçaMarcenaria.</p><h3>9. Retenção, exclusão e segurança</h3><p>Dados de conta e dos módulos são mantidos enquanto necessários à prestação do serviço, às finalidades informadas e às obrigações legais aplicáveis. O fim do teste não exclui automaticamente a conta; permite consulta e exclusão dos registros existentes. A exclusão individual de registros está disponível nos módulos correspondentes. Para solicitar exclusão da conta e dos demais dados, escreva ao suporte e informe o e-mail cadastrado; poderá ser necessária confirmação de identidade. A eliminação, quando cabível, respeitará obrigações legais, defesa de direitos, necessidade de segurança e prazos de expurgo de backups. O identificador do teste pode permanecer, de forma restrita e enquanto necessário, para evitar novo uso do benefício; não representa retenção indiscriminada de todos os demais dados. A conta possui controles de acesso e isolamento por usuário, autenticação e permissões no servidor; nenhuma medida elimina todos os riscos. Proteja também a senha, o dispositivo e os arquivos PDF que baixar ou compartilhar.</p><h3>10. Direitos do titular e atualizações</h3><p>Nos termos da LGPD, o titular pode solicitar confirmação e acesso, correção, informação sobre compartilhamento e fundamentos, anonimização, bloqueio ou eliminação de dados inadequados ou excessivos, portabilidade quando aplicável, revisão de decisão afetada por tratamento automatizado quando cabível, revogação de consentimento e demais direitos previstos em lei. Use suporte.orcamarcenaria@gmail.com, sem enviar senha ou documentos completos desnecessários. Se você for cliente final de uma marcenaria usuária, também poderá procurar a própria marcenaria, responsável pela finalidade de seus registros; o aplicativo colaborará no encaminhamento cabível. O titular pode exercer seus direitos perante a ANPD nos casos previstos em lei. Esta política pode ser atualizada; alterações relevantes serão comunicadas e a política vigente continuará acessível no aplicativo.</p></div></details>
+    <button type="button" class="secondary small" onclick="baixarDocumentosLegais()">Salvar termos e política (.txt)</button>
+  </div>
 </div>
-<footer>OrçaMarcenaria · Gestão inteligente para sua marcenaria</footer>
+<footer><strong>OrçaMarcenaria · EPL Design</strong><br>Euzivan B. da Silva · CNPJ 50.984.924/0001-48<br>Rua Elias Cavalcante de Albuquerque, 25, Cristo, João Pessoa/PB, CEP 58071-580<br><a href="mailto:suporte.orcamarcenaria@gmail.com">suporte.orcamarcenaria@gmail.com</a> · <a href="#termosUso" onclick="mostrarDocumentoLegal('termosUso');return false">Termos</a> · <a href="#politicaPrivacidade" onclick="mostrarDocumentoLegal('politicaPrivacidade');return false">Privacidade</a></footer>
 
 <script>
 const SUPABASE_URL = "https://hzszfjjqdvqscqlzagzf.supabase.co";
@@ -707,6 +729,7 @@ function mostrarCadastro() {
   $("authTitle").textContent = "Criar conta";
   ["loginForm","signupForm","recoveryForm","newPasswordForm"].forEach(id => $(id).classList.add("hidden"));
   $("signupForm").classList.remove("hidden");
+  $("signupAceite").checked=false;
   esconderMensagem("authMessage");
 }
 function mostrarRecuperacao() {
@@ -740,6 +763,7 @@ async function cadastrar() {
   if (!nome || !email || !password) return mostrarAuthMensagem("Preencha todos os campos.");
   if (password.length < 6) return mostrarAuthMensagem("A senha precisa ter pelo menos 6 caracteres.");
   if (password !== confirm) return mostrarAuthMensagem("As senhas não conferem.");
+  if (!$("signupAceite").checked) return mostrarAuthMensagem("Leia os termos e a política de privacidade e marque a opção antes de criar a conta.");
   const {data,error} = await db.auth.signUp({
     email,password,
     options:{
@@ -1603,6 +1627,7 @@ let salvandoOrcamento = false;
 async function salvarOrcamento(e){
   e.preventDefault();
   if (!usuarioAtual || salvandoOrcamento) return;
+  if (estadoLicenca?.controle_ativo===true && !exigirAceite("orcamentosMessage")) return;
 
   const id = $("orcamentoId").value || null;
   if (id && edicaoOrcamentoBloqueada()) {
@@ -2536,7 +2561,62 @@ async function pdfOrcamento(id) {
 
 /* LICENÇA E CHECKOUT — apenas consulta de estado e ações autenticadas.
    O servidor mantém a autoridade sobre preço, cota, identidade, aprovação e licença. */
-let estadoLicenca = null, estadoCobranca = null;
+const DOCUMENTOS_VERSAO = "2027-01-01-v1";
+const DOCUMENTOS_TEXTO = "TERMOS DE USO — ORÇAMARCENARIA\nVersão 2027-01-01-v1 — 01/01/2027\n\n1. Fornecedor e contato\nO OrçaMarcenaria é fornecido por Euzivan B. da Silva, nome fantasia EPL Design, CNPJ 50.984.924/0001-48, com endereço na Rua Elias Cavalcante de Albuquerque, 25, Cristo, João Pessoa/PB, CEP 58071-580. Atendimento, reclamações, exercício de direitos e cancelamento: suporte.orcamarcenaria@gmail.com.\n\n2. O serviço\nO OrçaMarcenaria é uma aplicação web de gestão de marcenarias, acessível por navegador com internet. Permite cadastrar clientes e materiais, elaborar orçamentos, acompanhar projetos, gerar contratos, recibos e documentos PDF, e registrar dados da marcenaria. Os cálculos dependem dos dados fornecidos pelo usuário. Modelos de documentos são auxiliares de trabalho e devem ser conferidos e adaptados antes do uso; não substituem orientação profissional individualizada. Os serviços de fabricação, venda e instalação contratados entre marcenaria e cliente são de responsabilidade das respectivas partes.\n\n3. Conta e segurança\nO cadastro utiliza nome, endereço de e-mail e senha. O usuário deve confirmar seu e-mail, usar dados corretos, proteger sua senha e comunicar acessos indevidos pelo canal de suporte. Os dados de uma conta destinam-se ao seu titular e pessoas por ele autorizadas. Não compartilhe sua senha. O acesso é destinado a pessoas capazes de contratar ou representantes autorizados da empresa.\n\n4. Teste gratuito — regras e limitações\nO teste é opcional, gratuito e dura sete dias corridos, contando o dia da ativação como o primeiro, pelo horário de Brasília. Permite criar um orçamento por dia, até sete no total. Orçamentos criados no teste não podem ser editados; podem ser consultados, impressos e excluídos. Excluir um orçamento não devolve sua cota. Para ativar o teste, é obrigatório informar seu próprio CPF ou o CNPJ da empresa que você representa. Cada documento pode iniciar somente um teste, inclusive após a exclusão da conta. O servidor verifica a validade formal do documento e armazena um identificador protegido para impedir reutilização do benefício. O teste não exige meio de pagamento, não gera cobrança automática e não se converte automaticamente em licença paga. Após o vencimento, os dados existentes podem ser consultados, impressos e excluídos, mas novas gravações exigem licença ativa.\n\n5. Licença vitalícia — preço e acesso\nA licença vitalícia do OrçaMarcenaria custa R$ 29,90, em pagamento único, sem mensalidade ou renovação automática. A licença é vinculada à conta adquirente e libera a criação e edição de orçamentos sem as cotas do teste e os módulos disponibilizados na versão contratada. O acesso é por prazo indeterminado, mediante a licença adquirida, enquanto o serviço estiver em funcionamento; não é assinatura, não inclui automaticamente produtos futuros vendidos separadamente e não implica transferência da propriedade intelectual do software. Eventual descontinuidade será comunicada antecipadamente na medida possível e tratada com respeito aos direitos do consumidor, sem afastar as obrigações legais do fornecedor. O preço da licença desta oferta é informado antes de concluir o pedido; eventuais condições de parcelamento ou encargos serão exibidos no checkout antes da confirmação. A compra direta não exige CPF/CNPJ adicional neste aplicativo; o provedor de pagamento pode solicitar dados necessários à transação.\n\n6. Pagamento e confirmação\nO pagamento é realizado no checkout do Mercado Pago, pelos meios disponibilizados na transação. Antes de confirmar, confira a conta, o valor, o meio de pagamento e as condições exibidas. A licença será ativada depois de o servidor verificar a confirmação do pagamento recebido do provedor. Pedidos pendentes ou não aprovados não liberam a licença. O usuário pode consultar o estado do pedido em Minha licença. O comprovante do provedor e a versão destes termos podem ser conservados pelo usuário. Quando houver estorno, cancelamento ou contestação confirmada que desfaça a compra, a licença vinculada à compra poderá ser desativada, observados seus direitos legais. Durante a implantação, o ambiente de teste não gera cobranças reais nem concede licenças comerciais.\n\n7. Arrependimento, cancelamento e reembolso\nNas contratações a distância sujeitas ao Código de Defesa do Consumidor, você pode exercer o direito de arrependimento no prazo legal de sete dias, a partir da contratação ou do recebimento do serviço, conforme aplicável. Para solicitar, envie mensagem para suporte.orcamarcenaria@gmail.com, com o e-mail da conta e a referência do pedido, se disponível. Não envie senhas ou dados completos do cartão. O fornecedor confirmará o recebimento do pedido e providenciará a devolução integral dos valores pagos, nos termos da legislação aplicável, utilizando o fluxo de estorno do meio de pagamento sempre que possível. Após esse prazo, permanecem os demais direitos legais, inclusive nas situações de falha, vício ou descumprimento da oferta. Não há cobrança recorrente a cancelar.\n\n8. Dados e conteúdo do usuário\nOs registros da marcenaria e de seus clientes permanecem vinculados à conta. O usuário deve utilizar somente dados necessários à sua atividade e possuir fundamento adequado para tratá-los. Não utilize o aplicativo para fraudes, conteúdo ilícito, invasão ou tentativa de contornar a licença. O fornecedor poderá restringir uso abusivo comprovado, de forma proporcional e com canal de contestação, preservados os direitos legais. Recomenda-se guardar cópias dos documentos importantes em local seguro. O tratamento de dados pessoais é explicado na Política de Privacidade.\n\n9. Atendimento, disponibilidade e atualizações\nPara informações, problemas técnicos, reclamações, cancelamento, direitos de privacidade ou solicitação de exclusão da conta, utilize suporte.orcamarcenaria@gmail.com. O fornecedor dará confirmação de recebimento e encaminhamento às demandas de consumo dentro dos prazos legais, inclusive resposta em até cinco dias quando aplicável ao comércio eletrônico. O serviço pode passar por manutenção e atualizações de segurança. Alterações materiais dos termos serão informadas, com novo aceite quando necessário, sem retirada retroativa de direitos adquiridos. A legislação brasileira e o foro legalmente competente aplicam-se, preservados os direitos do consumidor.\n\nPOLÍTICA DE PRIVACIDADE — ORÇAMARCENARIA\nVersão 2027-01-01-v1 — 01/01/2027\n\n1. Quem é responsável e quem pode ser contatado\nO responsável pelo tratamento de dados relacionados à conta, à licença, ao suporte e ao funcionamento do OrçaMarcenaria é Euzivan B. da Silva, nome fantasia EPL Design, CNPJ 50.984.924/0001-48, Rua Elias Cavalcante de Albuquerque, 25, Cristo, João Pessoa/PB, CEP 58071-580. Canal de atendimento de privacidade: suporte.orcamarcenaria@gmail.com. Para dados dos clientes finais que a marcenaria insere em sua conta, a própria marcenaria determina as finalidades do tratamento; o OrçaMarcenaria presta o serviço de armazenamento e processamento necessário à gestão desses registros, conforme as instruções lícitas do usuário.\n\n2. Dados da conta e da prestação do serviço\nTratamos nome, e-mail, identificador da conta, informações de autenticação, situação da licença, aceite dos documentos (versão e data), informações de segurança, uso e suporte. A senha é tratada pelo serviço de autenticação Supabase; não é exibida na interface administrativa do aplicativo. Esses dados servem para cadastrar, autenticar, prestar o serviço, confirmar e recuperar a conta, registrar a contratação, manter a segurança e atender solicitações.\n\n3. CPF/CNPJ e teste gratuito\nO CPF ou CNPJ do titular ou da empresa representada é obrigatório somente se o usuário optar pelo teste gratuito. A compra direta não exige esse documento adicional no OrçaMarcenaria. O documento informado para o teste é validado no servidor e usado para gerar um identificador derivado por HMAC-SHA256 com chave mantida em ambiente protegido. O cadastro de controle do teste não guarda o número original do documento: guarda o identificador derivado, o vínculo com a conta e informações de utilização. Esse identificador não é declarado anônimo; pode continuar sendo dado pessoal pseudonimizado. Sua finalidade é impedir a concessão repetida do teste, inclusive após a exclusão da conta. Enquanto o benefício de teste existir e a finalidade permanecer necessária, sua retenção será reavaliada periodicamente e diante de solicitações dos titulares. O usuário não deve informar documento de terceiros sem autorização. Documentos cadastrados em Minha marcenaria, Clientes, contratos ou recibos têm finalidades distintas e são armazenados nos respectivos registros da conta.\n\n4. Dados dos módulos e logomarca\nPor escolha do usuário, o aplicativo pode armazenar dados comerciais e cadastrais da marcenaria, seus fornecedores e seus clientes, como nome, telefone, e-mail, endereço, CPF/CNPJ, dados de projetos, preços, custos, condições de pagamento, contratos, recibos, observações, dados bancários ou chave Pix informados para documentos e logomarca. Estes dados são utilizados para disponibilizar os módulos e gerar os documentos solicitados. Insira apenas informações necessárias, autorizadas e pertinentes; evite dados sensíveis em campos de texto livre. A logomarca enviada é armazenada em endereço público destinado à exibição em documentos: não envie documentos de identificação, fotos privadas ou outras informações que não devam ser divulgadas como logomarca.\n\n5. Compras e pagamentos\nO checkout é hospedado pelo Mercado Pago, que trata os dados de pagamento necessários conforme suas próprias condições e política. O OrçaMarcenaria não solicita nem armazena número completo de cartão ou código de segurança no aplicativo. Para confirmar pedidos e licenças, o servidor recebe e registra identificadores de pedido, valor, ambiente, situação, referências de transação e dados técnicos estritamente necessários à verificação. O Mercado Pago pode solicitar CPF/CNPJ e outros dados no checkout para processar o pagamento, segurança ou cumprimento de obrigações legais. Não informe dados de pagamento no suporte.\n\n6. Fundamentos e finalidades\nO tratamento necessário ao cadastro, à gestão da conta e à licença está relacionado à execução do contrato e às medidas solicitadas antes da contratação. A prevenção de uso abusivo do teste e a segurança podem se apoiar em legítimo interesse, observados necessidade, proporcionalidade, transparência, direitos do titular e avaliação de balanceamento. Obrigações fiscais, contábeis ou legais e o exercício regular de direitos podem exigir tratamento específico. O aceite dos termos documenta a contratação; a ciência desta política não constitui autorização genérica para finalidades adicionais. Quando o consentimento for exigido para uma finalidade específica, será solicitado separadamente.\n\n7. Operadores, provedores e transferências internacionais\nA infraestrutura usa Supabase para autenticação, banco, armazenamento e funções de servidor; GitHub Pages para hospedagem da interface; serviços de distribuição de código para carregar dependências; Google/Gmail para envio de mensagens de autenticação e suporte; e Mercado Pago para checkout e confirmação. Esses serviços recebem as informações necessárias às respectivas funções. Alguns serviços podem processar dados fora do Brasil, inclusive a infraestrutura do banco nos Estados Unidos. As transferências internacionais devem observar a LGPD, os mecanismos aplicáveis e as garantias contratuais e de segurança exigidas. O titular pode solicitar informações sobre esses mecanismos ao canal de privacidade. Não comercializamos dados pessoais nem utilizamos os registros inseridos nos módulos para publicidade própria.\n\n8. Armazenamento local e registros técnicos\nO navegador pode manter a sessão de autenticação e informações técnicas necessárias ao funcionamento do aplicativo. O usuário pode encerrar a sessão e limpar os dados do navegador. Provedores de infraestrutura podem gerar registros de acesso, identificadores técnicos, endereço IP, horários e eventos de segurança. Esses registros são utilizados para operação, diagnóstico, prevenção de fraude e cumprimento de obrigações legais, observados os prazos aplicáveis. Não há integração de publicidade comportamental no código atual do OrçaMarcenaria.\n\n9. Retenção, exclusão e segurança\nDados de conta e dos módulos são mantidos enquanto necessários à prestação do serviço, às finalidades informadas e às obrigações legais aplicáveis. O fim do teste não exclui automaticamente a conta; permite consulta e exclusão dos registros existentes. A exclusão individual de registros está disponível nos módulos correspondentes. Para solicitar exclusão da conta e dos demais dados, escreva ao suporte e informe o e-mail cadastrado; poderá ser necessária confirmação de identidade. A eliminação, quando cabível, respeitará obrigações legais, defesa de direitos, necessidade de segurança e prazos de expurgo de backups. O identificador do teste pode permanecer, de forma restrita e enquanto necessário, para evitar novo uso do benefício; não representa retenção indiscriminada de todos os demais dados. A conta possui controles de acesso e isolamento por usuário, autenticação e permissões no servidor; nenhuma medida elimina todos os riscos. Proteja também a senha, o dispositivo e os arquivos PDF que baixar ou compartilhar.\n\n10. Direitos do titular e atualizações\nNos termos da LGPD, o titular pode solicitar confirmação e acesso, correção, informação sobre compartilhamento e fundamentos, anonimização, bloqueio ou eliminação de dados inadequados ou excessivos, portabilidade quando aplicável, revisão de decisão afetada por tratamento automatizado quando cabível, revogação de consentimento e demais direitos previstos em lei. Use suporte.orcamarcenaria@gmail.com, sem enviar senha ou documentos completos desnecessários. Se você for cliente final de uma marcenaria usuária, também poderá procurar a própria marcenaria, responsável pela finalidade de seus registros; o aplicativo colaborará no encaminhamento cabível. O titular pode exercer seus direitos perante a ANPD nos casos previstos em lei. Esta política pode ser atualizada; alterações relevantes serão comunicadas e a política vigente continuará acessível no aplicativo.\n";
+let estadoLicenca = null, estadoCobranca = null, estadoDocumentos = null;
+let aceitandoDocumentos = false;
+function documentosAceitos() {
+  return estadoDocumentos?.versao === DOCUMENTOS_VERSAO && estadoDocumentos.aceito === true;
+}
+function renderizarDocumentos() {
+  const ok = documentosAceitos(), atual=estadoDocumentos?.versao===DOCUMENTOS_VERSAO;
+  $("documentosPainel").classList.remove("hidden");
+  $("documentosAceiteArea").classList.toggle("hidden",!atual || ok);
+  $("documentosEstado").textContent=ok ? "Aceite registrado — versão "+DOCUMENTOS_VERSAO
+    : atual ? "Leia os documentos vigentes e registre o aceite antes de iniciar o teste, comprar ou salvar dados com sua licença."
+    : estadoDocumentos?.versao ? "Há uma nova versão dos documentos. Atualize a página (Ctrl + F5)."
+    : "Não foi possível consultar o aceite. Clique em Atualizar situação em Minha licença.";
+  if (ok || !atual) $("documentosAceito").checked=false;
+}
+async function aceitarDocumentos() {
+  if (!usuarioAtual || aceitandoDocumentos || !$("documentosAceito").checked ||
+      estadoDocumentos?.versao!==DOCUMENTOS_VERSAO) return;
+  const uid=usuarioAtual.id, sessao=sessaoLicenca;
+  const btn=$("documentosAceitarBtn");
+  aceitandoDocumentos=true;btn.disabled=true;
+  esconderMensagem("documentosMensagem");
+  try {
+    const {data,error}=await db.rpc("orca_aceitar_documentos",{p_versao:DOCUMENTOS_VERSAO});
+    if (usuarioAtual?.id!==uid || sessao!==sessaoLicenca) return;
+    if(error || data?.ok!==true || data?.versao!==DOCUMENTOS_VERSAO || data?.aceito!==true){
+      mostrarMensagem("documentosMensagem",data?.mensagem||"Não foi possível registrar o aceite. Tente novamente.","error");
+      return;
+    }
+    estadoDocumentos=data;
+    renderizarDocumentos();
+    mostrarMensagem("documentosMensagem","Aceite registrado com sucesso!","success");
+    await atualizarPainelLicenca();
+  } catch {
+    if(usuarioAtual?.id===uid && sessao===sessaoLicenca) mostrarMensagem("documentosMensagem","Não foi possível confirmar o aceite. Atualize a situação.","error");
+  } finally {
+    if(usuarioAtual?.id===uid && sessao===sessaoLicenca){aceitandoDocumentos=false;btn.disabled=false;}
+  }
+}
+function exigirAceite(messageId) {
+  if(documentosAceitos()) return true;
+  mostrarMensagem(messageId,"Leia e registre o aceite dos Termos de uso e da Política de privacidade no painel principal.","error");
+  return false;
+}
+function mostrarDocumentoLegal(id) {
+  if (!["termosUso","politicaPrivacidade"].includes(id)) return;
+  const el=$(id);el.open=true;el.scrollIntoView({block:"start",behavior:"smooth"});
+}
+function baixarDocumentosLegais() {
+  const b=new Blob([DOCUMENTOS_TEXTO],{type:"text/plain;charset=utf-8"});
+  const u=URL.createObjectURL(b);const a=document.createElement("a");
+  a.href=u;a.download="OrcaMarcenaria_documentos_"+DOCUMENTOS_VERSAO+".txt";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
 let pedidoBusy = false, documentoBusy = false, versaoLicenca = 0;
 let retornoEmCurso = false;
 let timerRetorno = null;
@@ -2545,7 +2625,11 @@ let sessaoLicenca = 0;
 function limparPainelLicenca() {
   ++versaoLicenca; ++sessaoLicenca;
   clearTimeout(timerRetorno); timerRetorno = null;
-  estadoLicenca = null; estadoCobranca = null; retornoEmCurso = false;
+  estadoLicenca = null; estadoCobranca = null; estadoDocumentos=null; retornoEmCurso = false;
+  aceitandoDocumentos=false;
+  $("documentosPainel").classList.add("hidden");
+  $("documentosAceito").checked=false;$("documentosAceitarBtn").disabled=false;
+  esconderMensagem("documentosMensagem");
   pedidoBusy = false; documentoBusy = false;
   $("licencaTesteForm").reset();
   $("licencaEstado").textContent = "Consultando sua licença...";
@@ -2583,6 +2667,7 @@ function mensagemEdicaoOrcamento() {
 }
 function mensagemErroOrcamento(error) {
   const m = {
+    ACEITE_NECESSARIO: "Leia e registre o aceite dos documentos legais no painel principal.",
     EDICAO_SOMENTE_VITALICIA: "Durante o teste gratuito, os orçamentos não podem ser editados. Adquira a licença vitalícia para editar.",
     LICENCA_INATIVA: "Ative a licença vitalícia para editar este orçamento.",
     LIMITE_DIARIO: "Você já utilizou o orçamento gratuito de hoje. Poderá criar outro amanhã.",
@@ -2596,6 +2681,7 @@ function mensagemErroOrcamento(error) {
 }
 function bloquearGravacaoSemLicenca(messageId) {
   const l = estadoLicenca;
+  if (l?.controle_ativo === true && !exigirAceite(messageId)) return true;
   if (l?.controle_ativo === true && !["teste","vitalicia"].includes(l.status)) {
     mostrarMensagem(messageId, "Inicie o teste gratuito ou ative a licença vitalícia para salvar. Seus dados existentes continuam disponíveis.", "error");
     return true;
@@ -2630,8 +2716,8 @@ function renderizarLicenca() {
       ? "AMBIENTE DE TESTE — use somente os dados de teste do Mercado Pago. Não há cobrança real nem liberação de licença real."
       : "O pagamento será realizado no Mercado Pago. A licença será liberada após a confirmação do servidor.";
   if (!l) $("licencaEstado").textContent = "Não foi possível consultar sua licença. Clique em Atualizar situação.";
-  else if (!ativos) $("licencaEstado").textContent = "Ambiente em preparação. Os módulos atuais permanecem disponíveis.";
   else if (vitalicia) $("licencaEstado").textContent = "Licença vitalícia ativa.";
+  else if (!ativos) $("licencaEstado").textContent = "Ambiente em preparação. Os módulos atuais permanecem disponíveis.";
   else if (l.status==="teste") $("licencaEstado").textContent = l.pode_criar_orcamento
     ? "Teste gratuito ativo." : "Teste gratuito ativo. "+textoMotivoLicenca(l);
   else $("licencaEstado").textContent = textoMotivoLicenca(l);
@@ -2649,18 +2735,20 @@ async function atualizarPainelLicenca(mostrarErro=false) {
   const v = ++versaoLicenca, uid=usuarioAtual.id;
   $("licencaAtualizar").disabled=true;
   try {
-    const [lr,cr]=await Promise.all([db.rpc("orca_status_licenca"),db.rpc("orca_cobranca_disponivel")]);
+    const [lr,cr,dr]=await Promise.all([db.rpc("orca_status_licenca"),db.rpc("orca_cobranca_disponivel"),db.rpc("orca_status_documentos")]);
     if (v!==versaoLicenca || usuarioAtual?.id!==uid) return;
     estadoLicenca=lr.error?null:lr.data;
     estadoCobranca=cr.error?null:cr.data;
+    estadoDocumentos=dr.error?null:dr.data;
+    renderizarDocumentos();
     renderizarLicenca();
-    if (mostrarErro && (lr.error || cr.error)) {
+    if (mostrarErro && (lr.error || cr.error || dr.error)) {
       mostrarMensagem("licencaMensagem","Não foi possível atualizar todos os dados. Tente novamente.","error");
     }
     return estadoLicenca;
   } catch {
     if (v!==versaoLicenca || usuarioAtual?.id!==uid) return;
-    estadoLicenca=null; estadoCobranca=null; renderizarLicenca();
+    estadoLicenca=null; estadoCobranca=null; estadoDocumentos=null; renderizarDocumentos(); renderizarLicenca();
     if (mostrarErro) mostrarMensagem("licencaMensagem","Falha de conexão. Atualize a situação da licença.","error");
   } finally {
     if (v===versaoLicenca && usuarioAtual?.id===uid) $("licencaAtualizar").disabled=false;
@@ -2669,9 +2757,10 @@ async function atualizarPainelLicenca(mostrarErro=false) {
 $("licencaTesteForm").addEventListener("submit", async e=>{
   e.preventDefault();
   if (!usuarioAtual || documentoBusy || !estadoLicenca?.controle_ativo || estadoLicenca.status!=="sem_licenca") return;
+  if (!exigirAceite("licencaMensagem")) return;
   const s=sessaoLicenca, uid=usuarioAtual.id, doc=$("licencaDocumento").value.trim();
   if (!doc || !$("licencaCiencia").checked) return;
-  if (!confirm("O dia de hoje será contado como o primeiro do teste e o documento ficará registrado para impedir a repetição. Continuar?")) return;
+  if (!confirm("O dia de hoje será contado como o primeiro do teste e um identificador protegido do documento será mantido para evitar testes repetidos. Continuar?")) return;
   documentoBusy=true; $("licencaIniciarBtn").disabled=true;
   esconderMensagem("licencaMensagem");
   try {
@@ -2750,6 +2839,7 @@ async function acaoCompraLicenca(acao, silencioso=false) {
   }
 }
 function iniciarCompraLicenca(){
+  if(!exigirAceite("licencaMensagem"))return;
   if (estadoCobranca?.ambiente==="teste" && !confirm("Abrir o checkout de teste? Não use cartões, Pix ou dados de pagamento reais.")) return;
   return acaoCompraLicenca("checkout");
 }
@@ -2782,7 +2872,8 @@ async function verificarRetornoPagamento() {
   await consultar();
 }
 function abrirAjudaPrivacidade(){
-  $("ajudaPrivacidade").open=true;
+  $("politicaPrivacidade").open=true;
+  setTimeout(()=>$("politicaPrivacidade").scrollIntoView({block:"start"}),0);
 }
 
 /* INICIALIZAÇÃO E SESSÃO */
